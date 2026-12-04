@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
@@ -10,7 +11,7 @@ namespace PinList;
 /// <summary>
 /// Operating-system tricks that make a window behave like a desktop widget. On Windows:
 ///  - its owner is "Progman" (the desktop), so Win+D / "Show desktop" doesn't hide it
-///  - WS_EX_TOOLWINDOW: not shown in the taskbar or in Alt+Tab
+///  - WS_EX_TOOLWINDOW: not shown in the taskbar or in Alt+Tab (kept on, see MakeToolWindow)
 /// Elsewhere these do nothing (macOS has its own version in Platform/Mac).
 /// </summary>
 [ExcludeFromCodeCoverage(Justification = "Win32 calls on real window handles; the headless tests have none. Checked on Windows by hand.")]
@@ -54,14 +55,27 @@ static class Native
         if (hwnd != IntPtr.Zero && progman != IntPtr.Zero) SetWindowLongPtr(hwnd, GWLP_HWNDPARENT, progman);
     }
 
+    /// <summary>The windows that already go through <see cref="OffTaskbarStyles"/> (each one needs it once).</summary>
+    static readonly ConditionalWeakTable<TopLevel, object> KeptOffTaskbar = new();
+
+    /// <summary>
+    /// Keeps the window out of the taskbar and Alt+Tab. Avalonia builds a window's styles again from its own settings
+    /// whenever the window is shown or its state changes, which put the widgets back in the taskbar. So the styles go
+    /// through <see cref="OffTaskbarStyles"/> every time Avalonia sets them, and are also fixed right now.
+    /// </summary>
     public static void MakeToolWindow(TopLevel window)
     {
+        if (KeptOffTaskbar.TryAdd(window, new object())) Win32Properties.AddWindowStylesCallback(window, OffTaskbarStyles);
         var hwnd = Handle(window);
         if (hwnd == IntPtr.Zero) return;
         long ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE).ToInt64();
-        ex = (ex | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW;
-        SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr(ex));
+        SetWindowLongPtr(hwnd, GWL_EXSTYLE, new IntPtr((long)OffTaskbar((uint)ex)));
     }
+
+    static (uint style, uint exStyle) OffTaskbarStyles(uint style, uint exStyle) => (style, OffTaskbar(exStyle));
+
+    /// <summary>An extended window style with the tool-window flag on and the taskbar flag off.</summary>
+    internal static uint OffTaskbar(uint exStyle) => (exStyle | (uint)WS_EX_TOOLWINDOW) & ~(uint)WS_EX_APPWINDOW;
 
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hWnd);
     [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int dwProcessId);

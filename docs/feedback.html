@@ -88,6 +88,19 @@
                    autocomplete="off">
         </label>
 
+        <div class="field" id="filesField">
+            <label class="field-label" for="files">Attachments <span class="opt">(optional, up to 3 files)</span></label>
+            <input type="file" id="files" multiple
+                   accept="image/jpeg,image/png,image/webp,application/pdf,text/plain,text/csv,.txt,.csv,.log,.pdf"
+                   aria-describedby="filesHint">
+            <ul id="fileList" class="file-list"></ul>
+            <p id="filesHint" class="hint">Screenshots, photos, PDFs and text files (.txt, .csv, .log), up to 8 MB in
+                total. Photos are made smaller and their location data is removed before sending.</p>
+        </div>
+
+        <p id="githubHint" class="hint" hidden>On GitHub you can drag screenshots and files straight into the
+            issue.</p>
+
         <fieldset class="via">
             <legend>Send via</legend>
             <div class="seg">
@@ -118,7 +131,8 @@
 
     <article class="prose feedback-notes">
         <p>Email is relayed by <a href="https://formsubmit.co/">FormSubmit</a>, because this website has no server of
-            its own. What you write and your email address (if you give one) are used only to answer you. See the
+            its own. What you write, the files you attach and your email address (if you give one) are used only to
+            answer you. See the
             <a href="privacy#feedback">privacy policy</a>.</p>
     </article>
 </main>

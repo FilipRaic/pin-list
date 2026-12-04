@@ -58,8 +58,11 @@ public partial class App : Application
     /// <summary>Creates the update check when the app starts (tests use one without GitHub).</summary>
     internal static Func<Updates> CreateUpdates { get; set; } = CreateRealUpdates;
 
-    /// <summary>Adds (true) or removes (false) PinList's Dock icon on a Mac. Does nothing on Windows.</summary>
-    internal static Action<bool> ShowInDock { get; set; } = SetDockIcon;
+    /// <summary>
+    /// Brings PinList to the front on a Mac, so the PinList window gets the keyboard. PinList has no Dock icon, and
+    /// such an app doesn't come forward by itself when it shows a window. Does nothing on Windows.
+    /// </summary>
+    internal static Action BringAppForward { get; set; } = ActivateApp;
 
     // These act on the operating system itself (an icon in the real taskbar, a file manager window, ending the
     // process), so tests replace them and they're left out of the coverage numbers.
@@ -71,11 +74,11 @@ public partial class App : Application
     static ITrayIcon CreateRealTrayIcon() => new AvaloniaTrayIcon();
 #endif
 
-    [ExcludeFromCodeCoverage(Justification = "Changes the real Dock on a Mac; tests record the calls.")]
-    static void SetDockIcon(bool on)
+    [ExcludeFromCodeCoverage(Justification = "Activates the real app on a Mac; tests record the calls.")]
+    static void ActivateApp()
     {
 #if !WINDOWS
-        MacNative.SetDockIcon(on);
+        MacNative.Activate();
 #endif
     }
 
@@ -205,18 +208,10 @@ public partial class App : Application
         System.Net.NetworkInformation.NetworkChange.NetworkAvailabilityChanged += OnNetworkChange;
         OpenAllBoards();
         CreateTray();
-#if !WINDOWS
-        // the app menu, while there's a Dock icon. A menu problem is logged, it never stops PinList from starting.
-        try { NativeMenu.SetMenu(this, AvaloniaTrayIcon.BuildMenu(AppMenuEntries())); }
-        catch (Exception ex) { Store.Log("App menu: " + ex.Message); }
-#endif
         UseUpdates(CreateUpdates());
         if (_updates!.Enabled == null) Dispatcher.UIThread.Post(() => _ = AskAboutUpdates());
         _ = SyncService.Current?.SyncNow(); // on start (spec 5.2)
         _instance.ListenForShow(() => Dispatcher.UIThread.Post(ShowAllBoards));
-        // On a Mac, Avalonia sets "no Dock icon" when launching finishes, which is after the PinList window opened
-        // above: set it again once the app runs
-        Dispatcher.UIThread.Post(() => { if (_inDock) ShowInDock(true); });
 
 #if !WINDOWS
         MacNotifications.Prepare(); // asks for permission before the first reminder can come
@@ -595,17 +590,6 @@ public partial class App : Application
     }
 
     MainWindow? _main;
-    bool _inDock;
-
-    /// <summary>Whether PinList has a Dock icon now (on a Mac: while the PinList window is shown).</summary>
-    internal bool InDock => _inDock;
-
-    void SetInDock(bool on)
-    {
-        if (_inDock == on) return;
-        _inDock = on;
-        ShowInDock(on);
-    }
 
     /// <summary>
     /// PinList was opened again while running (macOS). The PinList window comes to the front if it's open,
@@ -617,6 +601,7 @@ public partial class App : Application
         {
             // only to the front: the section, its focus and what the user is typing stay as they are
             if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;
+            BringAppForward();
             main.Activate();
         }
         else ShowAllBoards();
@@ -632,18 +617,10 @@ public partial class App : Application
         {
             _main = new MainWindow();
             var created = _main;
-            created.Closed += (_, _) =>
-            {
-                if (_main == created) _main = null;
-                SetInDock(false);
-            };
-            created.PropertyChanged += (_, e) =>
-            {
-                if (e.Property == Visual.IsVisibleProperty) SetInDock(created.IsVisible);
-            };
+            created.Closed += (_, _) => { if (_main == created) _main = null; };
         }
         if (!_main.IsVisible) _main.Show();
-        SetInDock(true);
+        BringAppForward();
         _main.ShowSection(section);
         if (_main.WindowState == WindowState.Minimized) _main.WindowState = WindowState.Normal;
         _main.Activate();
@@ -845,16 +822,6 @@ public partial class App : Application
         new TrayEntry(OsText.Exit, ExitApp, Icon: "Line.Exit"),
     }).ToList();
 
-    /// <summary>
-    /// The PinList menu at the top-left on a Mac (it shows while there's a Dock icon). Quit comes from Avalonia's own
-    /// app menu entry, which saves through <see cref="OnShutdownRequested"/>.
-    /// </summary>
-    internal IReadOnlyList<TrayEntry> AppMenuEntries() => new[]
-    {
-        new TrayEntry("Settings", ShowSettings, Gesture: new KeyGesture(Key.OemComma, KeyModifiers.Meta)),
-        new TrayEntry("All lists", ShowListsWindow),
-        new TrayEntry("Archive", ShowArchive),
-    };
 
     /// <summary>Invisible window the tray menu belongs to (a menu needs a window; this one sits under the cursor).</summary>
     Window MenuHost()

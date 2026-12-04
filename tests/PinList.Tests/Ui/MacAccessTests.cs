@@ -1,62 +1,55 @@
 using Avalonia.Headless.XUnit;
-using Avalonia.Input;
 using Xunit;
 
 namespace PinList.Tests;
 
 /// <summary>
-/// Getting to PinList on a Mac: a Dock icon only while the PinList window is open, and opening PinList again
-/// (Finder, Launchpad, Spotlight, a Dock click) shows something. The macOS calls are replaced by a recorder.
+/// Getting to PinList on a Mac: never a Dock icon, PinList comes to the front when the PinList window is shown,
+/// and opening PinList again (Finder, Launchpad, Spotlight) shows something. The macOS call is replaced by a counter.
 /// </summary>
 public class MacAccessTests : UiTest
 {
-    readonly List<bool> _dock = new();
-    readonly Action<bool> _before = App.ShowInDock;
+    int _forward;
+    readonly Action _before = App.BringAppForward;
 
-    public MacAccessTests() => App.ShowInDock = _dock.Add;
+    public MacAccessTests() => App.BringAppForward = () => _forward++;
 
     public override void Dispose()
     {
         base.Dispose();
-        App.ShowInDock = _before;
+        App.BringAppForward = _before;
     }
 
     [AvaloniaFact]
-    public void Opening_the_PinList_window_adds_the_Dock_icon_and_closing_removes_it()
+    public void Showing_the_PinList_window_brings_PinList_forward()
     {
         App.ShowListsWindow();
         Pump();
-        Assert.True(App.InDock);
+        Assert.Equal(1, _forward);
 
-        App.ShowSettings(); // another section of the same window: no second call
+        App.ShowSettings(); // another section of the same window, also to the front
         Pump();
+        Assert.Equal(2, _forward);
         App.MainWindow!.Close(); // the close button only hides it
         Pump();
-        Assert.False(App.InDock);
-        Assert.Equal(new[] { true, false }, _dock);
-
-        App.ShowArchive(); // shown again
-        Pump();
-        Assert.True(App.InDock);
+        Assert.Equal(2, _forward);
     }
 
     [AvaloniaFact]
-    public void Widgets_alone_never_add_the_Dock_icon()
+    public void Widgets_alone_never_bring_PinList_forward()
     {
         Open(MakeBoard(("A", new string[0])));
-        Assert.False(App.InDock);
-        Assert.Empty(_dock);
+        Assert.Equal(0, _forward);
     }
 
     [AvaloniaFact]
-    public void Reopen_with_the_window_hidden_brings_the_widgets_forward_without_a_Dock_icon()
+    public void Reopen_with_the_window_hidden_brings_the_widgets_forward()
     {
         var w = Open(MakeBoard(("A", new string[0])));
         w.Hide();
         App.OnReopen();
         Pump();
         Assert.True(w.IsVisible);
-        Assert.False(App.InDock);
         Assert.Null(App.MainWindow);
     }
 
@@ -67,7 +60,7 @@ public class MacAccessTests : UiTest
         Pump();
         Assert.True(App.MainWindow!.IsVisible);
         Assert.Equal(MainSection.Lists, App.MainWindow.Section);
-        Assert.True(App.InDock);
+        Assert.Equal(1, _forward);
     }
 
     [AvaloniaFact]
@@ -80,39 +73,7 @@ public class MacAccessTests : UiTest
         Pump();
         Assert.Equal(MainSection.Archive, App.MainWindow!.Section);
         Assert.True(App.MainWindow.IsActive);
-    }
-
-    [AvaloniaFact]
-    public void The_app_menu_has_Settings_All_lists_and_Archive()
-    {
-        var entries = App.AppMenuEntries();
-        Assert.Equal(new[] { "Settings", "All lists", "Archive" }, entries.Select(e => e.Text));
-        Assert.Equal(new KeyGesture(Key.OemComma, KeyModifiers.Meta), entries[0].Gesture);
-        Assert.Null(entries[1].Gesture);
-
-        entries[2].Action!();
-        Pump();
-        Assert.Equal(MainSection.Archive, App.MainWindow!.Section);
-        entries[0].Action!();
-        Pump();
-        Assert.Equal(MainSection.Settings, App.MainWindow.Section);
-        entries[1].Action!();
-        Pump();
-        Assert.Equal(MainSection.Lists, App.MainWindow.Section);
-    }
-
-    [AvaloniaFact]
-    public void A_start_with_no_widgets_applies_the_Dock_icon_again_after_launch()
-    {
-        // On a Mac, Avalonia sets "no Dock icon" when launching finishes, after Start opened the window
-        App.Stop();
-        File.WriteAllText(Path.Combine(UiHost.DataDir, "data.json"), """{ "version": 1, "boards": [] }""");
-        Tray.Disposed = false;
-        Assert.True(App.Start());
-        Pump();
-        Assert.True(App.InDock);
-        Assert.Equal(new[] { true, true }, _dock);
-        Store.UseDirectory(Dir);
+        Assert.Equal(2, _forward);
     }
 
     [AvaloniaFact]
@@ -125,16 +86,5 @@ public class MacAccessTests : UiTest
         Pump();
         Assert.Null(A11y.LastAnnouncement);
         Assert.True(App.MainWindow!.IsActive);
-    }
-
-    [AvaloniaFact]
-    public void Exit_with_the_window_open_removes_the_Dock_icon()
-    {
-        App.ShowListsWindow();
-        Pump();
-        App.CloseMainWindow();
-        Pump();
-        Assert.False(App.InDock);
-        Assert.Equal(new[] { true, false }, _dock);
     }
 }

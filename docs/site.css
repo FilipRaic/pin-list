@@ -781,6 +781,71 @@ td:first-child code {
     resize: vertical;
 }
 
+.field input[type=file] {
+    padding: 12px;
+    border-style: dashed;
+    color: var(--muted);
+}
+
+.field input[type=file]::file-selector-button {
+    font: inherit;
+    font-weight: 600;
+    margin-right: 14px;
+    padding: 6px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+/* the chosen files: name and size, a file that can't be sent in red */
+.file-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-weight: 400;
+    font-size: .9rem;
+}
+
+.file-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--rule);
+    color: var(--text);
+}
+
+.file-list li span:first-child {
+    overflow-wrap: anywhere;
+}
+
+.file-list li span:last-child {
+    flex: none;
+    color: var(--muted);
+}
+
+.file-list li.bad,
+.file-list li.bad span:last-child {
+    color: #ff8a80;
+}
+
+.hint {
+    margin: 0;
+    color: var(--muted);
+    font-size: .88rem;
+    font-weight: 400;
+}
+
+#githubHint {
+    margin-top: 18px;
+}
+
+.hint[hidden] {
+    display: none;
+}
+
 .field input:focus-visible,
 .field textarea:focus-visible {
     outline: none;
@@ -907,7 +972,9 @@ td:first-child code {
     font-size: .95rem;
 }
 
-:root[data-theme="light"] .status.error {
+:root[data-theme="light"] .status.error,
+:root[data-theme="light"] .file-list li.bad,
+:root[data-theme="light"] .file-list li.bad span:last-child {
     color: #b3261e;
 }
 

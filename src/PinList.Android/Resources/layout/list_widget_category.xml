@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A category header in the widget's list: arrow, name and item count. A tap collapses or expands it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:forceDarkAllowed="false"
               android:id="@+id/category_row"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"

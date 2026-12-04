@@ -6,6 +6,7 @@
         Icon="avares://PinList/Assets/app.ico"
         Width="980" Height="660" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False" CanMinimize="False"
         FontSize="{DynamicResource T.Body}"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text1}">
 
