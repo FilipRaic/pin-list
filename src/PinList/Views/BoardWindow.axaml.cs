@@ -548,14 +548,19 @@ public partial class BoardWindow : Window
         // the others start when they become visible.
         tb.PropertyChanged -= EditBox_PropertyChanged;
         tb.PropertyChanged += EditBox_PropertyChanged;
-        if (tb.DataContext is TodoItem { IsEditing: true } or Category { IsEditing: true } or Board { IsEditingTitle: true })
-            BeginEdit(tb);
+        if (IsInEditMode(tb)) BeginEdit(tb);
     }
 
     void EditBox_PropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == IsVisibleProperty && sender is TextBox { IsVisible: true } tb) BeginEdit(tb);
+        // Visible alone is not enough: when a row is removed its box loses the DataContext and the
+        // IsVisible binding falls back to true (Avalonia 12.2+), so check that the row really is editing.
+        if (e.Property == IsVisibleProperty && sender is TextBox { IsVisible: true } tb && IsInEditMode(tb)) BeginEdit(tb);
     }
+
+    /// <summary>True when the item, category or widget title behind the box is in edit mode.</summary>
+    static bool IsInEditMode(TextBox tb) =>
+        tb.DataContext is TodoItem { IsEditing: true } or Category { IsEditing: true } or Board { IsEditingTitle: true };
 
     /// <summary>Fills the edit box with the current text and puts the caret in it.</summary>
     void BeginEdit(TextBox tb)

@@ -12,7 +12,9 @@ updates:
 
   - package-ecosystem: nuget
     # every project that references Avalonia, so all its packages move to the same version together,
-    # and both test projects, so the test packages do too
+    # and both test projects, so the test packages do too.
+    # Dependabot can't restore the Android project (it needs the Android workload), so its Avalonia.Android
+    # version doesn't move with the others: set it to the same version by hand in the Avalonia pull request
     directories:
       - /src/PinList
       - /src/PinList.UI
