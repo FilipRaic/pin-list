@@ -1080,7 +1080,12 @@ public partial class PhoneView : UserControl
     internal void ShowBoardMenu(Board board, bool fromCard)
     {
         string name = string.IsNullOrWhiteSpace(board.Title) ? "No title" : board.Title;
-        var options = new System.Collections.Generic.List<SheetOption>();
+        var options = new System.Collections.Generic.List<SheetOption>
+        {
+            // the list's own setting (a desktop widget's "Transparent", so it syncs). On the phone only the home
+            // screen widgets follow it: the list screen has nothing behind it to show through.
+            new("Transparent widgets", () => SetBoardTransparent(board, !board.Transparent), Icon: "Line.Transparent", IsOn: board.Transparent),
+        };
         if (_sync?.IsAvailable == true)
             options.Add(new("Sync this list", () => _ = _sync.SetSynced(board, !board.Synced), Icon: "Line.Sync", IsOn: board.Synced));
         if (CopyText.Count(board) > 0)
@@ -1121,6 +1126,12 @@ public partial class PhoneView : UserControl
     {
         board.Style = key; // the card and the open list follow (OnOpenBoardChanged, BoardCard)
         Store.MarkDirty();
+    }
+
+    static void SetBoardTransparent(Board board, bool on)
+    {
+        board.Transparent = on;
+        Store.MarkDirty(); // saving redraws the home screen widgets
     }
 
     /// <summary>The open list's color changed, also from its widget in the desktop's "All lists".</summary>

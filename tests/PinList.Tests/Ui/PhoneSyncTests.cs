@@ -110,7 +110,7 @@ public partial class PhoneTests
         Assert.Equal("Not synced", AutomationProperties.GetName(CardSyncIcon(b)));
 
         LongPress(Card(b));
-        Assert.Equal(new[] { "Sync this list", "Copy all items", "Open", "Delete list" }, Options());
+        Assert.Equal(new[] { "Transparent widgets", "Sync this list", "Copy all items", "Open", "Delete list" }, Options());
         Assert.Contains(FindAll<Button>(_view.SheetPanel!), x => x.Classes.Contains("swatch")); // the list color row
         Choose("Sync this list");
         Assert.True(b.Synced);

@@ -3,6 +3,21 @@
 All notable changes to PinList are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [2.11.0] - 2026-12-03
+
+PinList stays out of the taskbar and the Dock, phone widgets keep their list's color, and feedback can carry screenshots.
+
+### Added
+- **Android:** a **Transparent widgets** switch in a list's menu. It's the same setting as **Transparent** on a desktop widget and syncs with it, but on the phone it only changes the home screen widgets. The list screen in the app stays solid
+- **Feedback:** the [feedback page](https://filipraic.github.io/pin-list/feedback) takes up to 3 attachments (screenshots, photos, PDFs and .txt, .csv or .log files, 8 MB in total) when sending by email. Photos are made smaller and their location data is removed before sending
+
+### Fixed
+- **Windows:** the widgets showed up in the taskbar again after Show desktop or after bringing them to the front. They stay out of it now
+- **Android:** on some phones (HyperOS on a Xiaomi, in dark mode) the system recolored the home screen widget, so a pink list turned gray with changed text colors. The widget now keeps its list's own colors
+
+### Changed
+- **Windows and macOS:** nothing of PinList is in the taskbar or the Dock anymore, also not while the PinList window is open. Open it from the tray or menu bar icon. The PinList window has no minimize button, and on macOS there's no PinList menu at the top of the screen
+
 ## [2.10.1] - 2026-11-24
 
 The new version window no longer stays on top of every other window.

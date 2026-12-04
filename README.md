@@ -12,7 +12,7 @@ To-do lists pinned to your **Windows** or **macOS** desktop, and in your pocket 
 
 ## Features
 
-- **Desktop widgets** (Windows and macOS). Each list is a borderless widget that stays on the desktop. On Windows it survives **Win+D / Show desktop** and stays out of the taskbar and Alt+Tab. On macOS it stays on the desktop (Space) where you put it, out of the Dock and Cmd+Tab, and never shows on top of an app in full screen. PinList is in the Dock only while the PinList window is open.
+- **Desktop widgets** (Windows and macOS). Each list is a borderless widget that stays on the desktop. On Windows it survives **Win+D / Show desktop** and stays out of the taskbar and Alt+Tab. On macOS it stays on the desktop (Space) where you put it, out of the Dock and Cmd+Tab, and never shows on top of an app in full screen. Nothing of PinList is in the taskbar or the Dock, not even while the PinList window is open. You reach it through the tray or menu bar icon.
 - **Phone app** (Android). A bottom bar with **Lists**, **Archive** and **Settings**. Lists shows a card for every list with its color, item count, overdue items and a short preview that starts with the items due first. Tap one to open it full screen.
 - **Home screen widgets** (Android). Put a list on the home screen, one widget per list, as many as you like. Complete items, collapse categories and add items without opening the app. The widget has the list's own color and can be resized.
 - **As many lists as you want.** Every widget remembers its position and size, and can be locked in place.
@@ -26,7 +26,7 @@ To-do lists pinned to your **Windows** or **macOS** desktop, and in your pocket 
 - **One look everywhere.** The Inter font and the same colors, corners and icons on Windows, macOS and Android. Dark, light or pastel lists, optional transparency, menus that follow the system light/dark setting. Each category has its own color, shown as a readable shade on every list color.
 - **Optional Google Drive sync.** Sign in with Google and choose which lists sync between your PCs, Macs and phone. Changes are merged item by item, also after days offline, and nothing you deleted comes back. Your lists go only to a hidden folder in **your own** Google Drive. See [Sync](#sync).
 - **Update notices (optional).** On first start PinList asks whether it may check for new versions. If you say yes, it looks about once a day and tells you when one is out. See [Updating](#updating).
-- **Feedback.** **Settings → Send feedback** opens the [feedback page](https://filipraic.github.io/pin-list/feedback) with your PinList version filled in. Send it by email (no account needed) or as a GitHub issue.
+- **Feedback.** **Settings → Send feedback** opens the [feedback page](https://filipraic.github.io/pin-list/feedback) with your PinList version filled in. Send it by email (no account needed), with up to 3 screenshots or files attached, or as a GitHub issue.
 - **Your data is safe.** Every change is saved at once to a local JSON file, with atomic writes and daily backups. Export and import your lists at any time, also to move them between a PC, a Mac and a phone.
 
 ## Requirements
@@ -61,7 +61,7 @@ For Macs with Apple Silicon (M1 or newer), macOS 12 or newer. A Mac app is a fol
    xattr -dr com.apple.quarantine /Applications/PinList.app
    ```
    Then open PinList normally. (Alternatively: try to open it once, then **System Settings → Privacy & Security → Open Anyway**.)
-3. PinList lives in the **menu bar**, with a Dock icon only while the PinList window is open. On first start it opens the PinList window and adds itself to the login items. You can turn that off in **Settings**.
+3. PinList lives in the **menu bar** and never has a Dock icon. On first start it opens the PinList window and adds itself to the login items. You can turn that off in **Settings**.
 4. Allow notifications when PinList asks. Reminders use them. Under **System Settings → Notifications → PinList**, set the alert style to **Persistent** (**Alerts** before macOS 15) so a reminder stays until you close it, and turn **Show in Notification Center** on to find it there later. macOS doesn't let an app change these, so when one is off, PinList's **Settings** shows a *Reminders* row that says what's off, with a button to that page.
 5. If you use Google sync, macOS may ask for your login password because *"PinList wants to use your confidential information stored in PinList in your keychain"*. This is your Google sign-in, which PinList keeps in the Keychain. Enter your password and click **Always Allow**. Since the app isn't signed with an Apple developer certificate, macOS sees each new version as a different app, so this comes back once after every update. If you click **Deny**, PinList can't read the sign-in and you have to sign in to Google again.
 
@@ -119,7 +119,7 @@ Change your answer at any time with **Check for updates** in **Settings** (on th
 | All lists | **⋯ → All lists** or the tray / menu bar menu opens the PinList window on every list as a card. Click one to open and edit it, right-click for its menu, drag it to put the lists in another order (the order syncs to your other devices). Each card's preview starts with the items due first. The **Widget** switch on each card shows or hides that list's widget on this computer. Lists sync whatever the switch says. **+ New list** at the end adds a list. With no lists it says *No lists yet, create one to get started*. |
 | Hide a widget | **⋯ → Hide widget**. The list stays in **All lists** and on your other devices. Ctrl+Z brings the widget back. |
 | Rename a widget | Double-click its header. The title is optional. Leave it empty for no title. |
-| List color | **⋯ → List color** is a row of colors (use the arrow keys and Enter). **⋯ → Transparent** is a switch. |
+| List color | **⋯ → List color** is a row of colors (use the arrow keys and Enter). **⋯ → Transparent** is a switch. On the phone it is **Transparent widgets** in the list's menu: the same setting, but there it only changes the home screen widgets. |
 | App theme | **Settings → Appearance**: *System* (default), *Light* or *Dark*. Applies to menus, dialogs and the PinList window. |
 | Move / resize | Drag the header / drag the edges. The 🔒 button locks position and size. |
 | Archive | **⋯ → Archive** or the tray / menu bar menu. Items are grouped by day. Enter or double-click restores, Delete removes permanently (after asking), Ctrl+Z undoes, Ctrl+F searches. The **Restore** and **Delete** buttons under the list act on the selected items, and the same buttons show on the row under the mouse. |
@@ -278,14 +278,14 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`):
 1. Update `<Version>` in [`Version.props`](Version.props). It is the one version for every app (Android's version code follows from it). Add a `## [x.y.z] - date` section to [CHANGELOG.md](CHANGELOG.md), which becomes the release notes.
 2. Commit, tag the commit with the same version and push both (they can go together):
    ```powershell
-   git tag v2.10.1
-   git push origin master v2.10.1
+   git tag v2.11.0
+   git push origin master v2.11.0
    ```
 3. The release workflow checks that the tag is on `master`, matches `Version.props` and has a CHANGELOG section. Then it **waits for the Build workflow of that commit** (tests, coverage, all three apps) and stops if it failed, so nothing is published from a broken commit. After that it builds `PinList.exe`, `PinList.zip` and `PinList.apk` and creates a GitHub release with all three, their `.sha256` checksums and the version's CHANGELOG section as release notes.
 4. If the Build failed: when it failed by chance, re-run it, then **Re-run failed jobs** on the release (the tag stays). When it needs a fix, commit the fix and move the tag to it:
    ```powershell
-   git tag -f v2.10.1
-   git push -f origin v2.10.1
+   git tag -f v2.11.0
+   git push -f origin v2.11.0
    ```
 
 **The Android signing key.** Phones only install an update that is signed with the same key as the installed app, so every release uses one key, kept in the repository secrets. Create it once, and keep the file and password safe, because a lost key means users must uninstall to update:
@@ -355,9 +355,9 @@ pin-list/
 
 ### How the desktop pinning works
 
-On **Windows**, each widget is a borderless window whose owner is the desktop window (`Progman`). Owned windows aren't hidden by *Show desktop*, and the `WS_EX_TOOLWINDOW` style keeps them out of the taskbar and Alt+Tab. If Explorer restarts, the widgets are recreated automatically.
+On **Windows**, each widget is a borderless window whose owner is the desktop window (`Progman`). Owned windows aren't hidden by *Show desktop*, and the `WS_EX_TOOLWINDOW` style keeps them out of the taskbar and Alt+Tab. Avalonia sets a window's styles again whenever it is shown, so PinList adds that style through `Win32Properties.AddWindowStylesCallback` every time. The PinList window uses `ShowInTaskbar=False` and has no minimize button. If Explorer restarts, the widgets are recreated automatically.
 
-On **macOS**, each widget's window joins all Spaces and stays put when switching between them (`NSWindowCollectionBehavior`), and the app has no Dock icon (`LSUIElement`) except while the PinList window is open (it switches the activation policy).
+On **macOS**, each widget's window joins all Spaces and stays put when switching between them (`NSWindowCollectionBehavior`), and the app never has a Dock icon (`LSUIElement`). Showing the PinList window activates the app, so it comes to the front.
 
 ### Changing the data format
 

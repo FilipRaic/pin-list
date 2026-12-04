@@ -216,6 +216,24 @@ public class DisplayTests : UiTest
         Assert.Equal(IntPtr.Zero, Native.GetOwner(w));
         Native.AllowAnyForeground();
     }
+
+    [AvaloniaFact]
+    public void The_tool_window_style_is_on_and_the_taskbar_style_off()
+    {
+        const uint tool = 0x80, app = 0x40000, other = 0x200000;
+        Assert.Equal(tool | other, Native.OffTaskbar(app | other)); // what Avalonia sets on every show
+        Assert.Equal(tool, Native.OffTaskbar(tool));
+    }
+
+    [AvaloniaFact]
+    public void The_PinList_window_stays_out_of_the_taskbar_and_cannot_be_minimized()
+    {
+        // nothing of PinList is in the taskbar or the Dock, so a minimized window would have nowhere to go
+        App.ShowListsWindow();
+        Pump();
+        Assert.False(App.MainWindow!.ShowInTaskbar);
+        Assert.False(App.MainWindow.CanMinimize);
+    }
 }
 
 public class ReminderServiceTests : UiTest

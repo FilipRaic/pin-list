@@ -58,14 +58,6 @@ public sealed class AvaloniaTrayIcon : ITrayIcon
         catch (Exception ex) { Store.Log("Menu bar menu: " + ex.Message); }
     }
 
-    /// <summary>A new native menu from the entries (the app menu, which is set once).</summary>
-    internal static NativeMenu BuildMenu(IReadOnlyList<TrayEntry> entries)
-    {
-        var menu = new NativeMenu();
-        Fill(menu, entries);
-        return menu;
-    }
-
     static void Fill(NativeMenu menu, IReadOnlyList<TrayEntry> entries)
     {
         foreach (var e in entries)

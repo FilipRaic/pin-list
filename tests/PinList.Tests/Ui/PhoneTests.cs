@@ -485,7 +485,7 @@ public partial class PhoneTests : UiTest
         Show();
         LongPress(Card(a));
         Assert.Equal("Work", _view.SheetTitleText);
-        Assert.Equal(new[] { "Copy all items", "Open", "Delete list" }, Options());
+        Assert.Equal(new[] { "Transparent widgets", "Copy all items", "Open", "Delete list" }, Options());
         Assert.DoesNotContain("lifted", Card(a).Classes);
 
         ChooseColor("Green");
@@ -768,7 +768,7 @@ public partial class PhoneTests : UiTest
 
         _view.ShowBoard(b);
         Click(Find<Button>(_view, x => NameOf(x) == "List menu")!);
-        Assert.Equal(new[] { "Copy all items", "Rename", "Delete list" }, Options());
+        Assert.Equal(new[] { "Transparent widgets", "Copy all items", "Rename", "Delete list" }, Options());
         ChooseColor("Dark");
         Assert.Equal(Avalonia.Styling.ThemeVariant.Dark, Find<ThemeVariantScope>(_view)!.RequestedThemeVariant);
         Click(Find<Button>(_view, x => NameOf(x) == "List menu")!);

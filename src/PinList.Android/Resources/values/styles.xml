@@ -9,6 +9,8 @@
     <item name="windowNoTitle">true</item>
     <!-- the screens draw their own rounded card in the app's colors (WidgetSheet) -->
     <item name="android:windowBackground">@android:color/transparent</item>
+    <!-- the system's dark mode must not recolor them, they have the app's own colors -->
+    <item name="android:forceDarkAllowed">false</item>
   </style>
   <!-- Handles a tap on the widget and closes again at once, without showing anything -->
   <style name="PinListInvisibleTheme" parent="@android:style/Theme.NoDisplay"/>

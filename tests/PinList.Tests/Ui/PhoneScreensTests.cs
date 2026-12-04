@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Xunit;
 
 namespace PinList.Tests;
@@ -70,6 +71,28 @@ public partial class PhoneTests
         ChooseColor("Yellow");
         Assert.Equal("Yellow", b.Style);
         Assert.False(_view.SheetOpen);
+    }
+
+    [AvaloniaFact]
+    public void Transparent_widgets_is_the_lists_shared_setting_and_leaves_the_list_screen_solid()
+    {
+        var b = MakeBoard(("A", new[] { "a" }));
+        b.Transparent = true; // a new list's default (the test helper makes solid ones)
+        Show();
+        LongPress(Card(b));
+        var row = Assert.IsType<SheetRow>(_view.SheetPanel!.Children.OfType<Button>().First(x => x.Content as string == "Transparent widgets"));
+        Assert.True(row.HasSwitch);
+        Assert.True(row.SwitchOn);
+
+        Choose("Transparent widgets");
+        Assert.False(b.Transparent); // the same setting a desktop widget has, so it syncs
+        Assert.True(Saver.Requests > 0);
+        // the phone's own list screen is solid either way, only the home screen widgets follow it
+        b.Transparent = true;
+        _view.ShowBoard(b);
+        Pump();
+        var screen = _view.FindControl<Border>("BoardScreen")!;
+        Assert.Equal(0xFF, ((ISolidColorBrush)screen.Background!).Color.A);
     }
 
     [AvaloniaFact]
