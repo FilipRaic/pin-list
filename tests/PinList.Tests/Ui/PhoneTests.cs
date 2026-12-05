@@ -490,6 +490,8 @@ public partial class PhoneTests : UiTest
 
         ChooseColor("Green");
         Assert.Equal("Green", a.Style);
+        Assert.True(_view.SheetOpen); // a color leaves the sheet open
+        _view.HideSheet();
 
         LongPress(Card(a));
         Choose("Delete list");

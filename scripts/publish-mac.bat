@@ -5,7 +5,7 @@ cd /d "%~dp0.."
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0publish-mac.ps1"
 if errorlevel 1 (
   echo.
-  echo Build failed. Is the .NET 10 SDK installed?  winget install Microsoft.DotNet.SDK.10
+  echo Build failed. Is the .NET 11 SDK installed?  winget install Microsoft.DotNet.SDK.11
   pause
   exit /b 1
 )

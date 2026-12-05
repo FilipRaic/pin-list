@@ -8,7 +8,14 @@
 	<!-- Reminders must ring at their time, also when the phone is idle -->
 	<uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 	<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
-	<!-- No backup to Google and no copy to a new phone: see Resources/xml/data_extraction_rules.xml -->
-	<application android:label="PinList" android:icon="@drawable/icon" android:allowBackup="false"
-	             android:fullBackupContent="false" android:dataExtractionRules="@xml/data_extraction_rules" />
+	<!-- No backup to Google and no copy to a new phone: see Resources/xml/data_extraction_rules.xml.
+	     The theme is also the one the launcher draws the home screen widget with (see Resources/values/styles.xml). -->
+	<application android:label="PinList" android:icon="@drawable/icon" android:theme="@style/PinListTheme"
+	             android:allowBackup="false" android:fullBackupContent="false"
+	             android:dataExtractionRules="@xml/data_extraction_rules">
+		<!-- HyperOS and MIUI (Xiaomi) recolor apps in dark mode with their own method, which ignores forceDarkAllowed.
+		     This switches them to Android's own rules, which keep the widget and the app in PinList's colors.
+		     See "深色模式适配说明" in Xiaomi's developer documentation: dev.mi.com/xiaomihyperos/documentation/detail?pId=1595 -->
+		<meta-data android:name="force_dark_google" android:value="true" />
+	</application>
 </manifest>

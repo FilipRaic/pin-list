@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -7,7 +8,10 @@ using PinList.Sync;
 
 namespace PinList;
 
-/// <summary>The ⋯ menu and the right-click menus of categories and items. No menu has a submenu.</summary>
+/// <summary>
+/// The ⋯ menu and the right-click menus of categories and items. No menu has a submenu. Colors and switches
+/// (Transparent, Sync this list) leave their menu open, every other entry closes it.
+/// </summary>
 public partial class BoardWindow
 {
     static MenuItem Item(string header, Action action, string? gesture = null, string? icon = null, bool danger = false) =>
@@ -34,9 +38,19 @@ public partial class BoardWindow
         var styles = Themes.BoardStyles.Select(s => (s.Name, s.Background)).ToList();
         menu.Items.Add(new SwatchMenuItem("List color", styles, CurrentStyle.Background,
             hex => SetStyle(Themes.BoardStyles.First(s => s.Background == hex).Key)));
-        menu.Items.Add(App.CreateSwitch("Transparent", Board.Transparent, ToggleTransparency, "Line.Transparent"));
-        if (SyncService.Current?.IsAvailable == true)
-            menu.Items.Add(App.CreateSwitch("Sync this list", Board.Synced, () => _ = App.Instance.SetBoardSynced(Board, !Board.Synced, this), "Line.Sync"));
+        // the color and the switches leave the menu open, so the change shows and more can be changed
+        menu.Items.Add(App.CreateSwitch("Transparent", () => Board.Transparent, () =>
+        {
+            ToggleTransparency();
+            return Task.CompletedTask;
+        }, "Line.Transparent"));
+        if (SyncService.Current is { IsAvailable: true } sync)
+            menu.Items.Add(App.CreateSwitch("Sync this list", () => Board.Synced, () =>
+            {
+                // turning it on while signed out shows the sign-in window, which the menu mustn't cover
+                if (!Board.Synced && sync.Account == null) menu.Close();
+                return App.Instance.SetBoardSynced(Board, !Board.Synced, this);
+            }, "Line.Sync"));
         menu.Items.Add(new Separator());
 
         var copyAll = Item("Copy all items", () => Copying.Board(this, Board), icon: "Line.Copy");

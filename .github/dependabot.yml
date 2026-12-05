@@ -1,6 +1,12 @@
-# Opens pull requests when the GitHub Actions, Avalonia or the test packages have new versions.
+# Opens pull requests when the GitHub Actions, Avalonia, the test packages or the .NET SDK have new versions.
 version: 2
 updates:
+  # the exact SDK in global.json (local builds, CI and releases all use it)
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: monthly
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -38,9 +44,8 @@ updates:
         patterns: [ "*" ]
         exclude-patterns: [ "Avalonia*" ]
     ignore:
-      # xUnit v3 4.x only runs with Microsoft's new test runner (Microsoft.Testing.Platform). Moving to it changes
-      # both test projects, the coverage tool and the CI test commands, so it's done on purpose, not by Dependabot.
+      # Avalonia.Headless.XUnit 12.2 is built for xUnit v3 3.x: with 4.x every [AvaloniaFact] fails to load
+      # (MissingMethodException). xUnit v3 4.x also only runs with Microsoft.Testing.Platform, which changes the test
+      # projects, the coverage tool and the CI commands. So it moves on purpose, once Avalonia supports it.
       - dependency-name: "xunit.v3"
-        update-types: [ "version-update:semver-major" ]
-      - dependency-name: "xunit.runner.visualstudio"
         update-types: [ "version-update:semver-major" ]

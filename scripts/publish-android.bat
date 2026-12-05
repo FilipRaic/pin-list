@@ -25,11 +25,11 @@ if exist "%BUILD%" rmdir /s /q "%BUILD%"
 
 echo Building PinList for Android with %KEYSTORE%
 rem The password only lives in an environment variable of this build (env: tells the Android build to read it there)
-powershell -NoProfile -Command "if (-not $env:PINLIST_KEYSTORE_PASSWORD) { $p = Read-Host 'Keystore password' -AsSecureString; $env:PINLIST_KEYSTORE_PASSWORD = [Net.NetworkCredential]::new('', $p).Password }; dotnet publish src\PinList.Android\PinList.Android.csproj -c Release -f net10.0-android -o $env:BUILD -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$env:KEYSTORE -p:AndroidSigningStorePass=env:PINLIST_KEYSTORE_PASSWORD -p:AndroidSigningKeyAlias=pinlist -p:AndroidSigningKeyPass=env:PINLIST_KEYSTORE_PASSWORD; exit $LASTEXITCODE"
+powershell -NoProfile -Command "if (-not $env:PINLIST_KEYSTORE_PASSWORD) { $p = Read-Host 'Keystore password' -AsSecureString; $env:PINLIST_KEYSTORE_PASSWORD = [Net.NetworkCredential]::new('', $p).Password }; dotnet publish src\PinList.Android\PinList.Android.csproj -c Release -f net11.0-android -o $env:BUILD -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=$env:KEYSTORE -p:AndroidSigningStorePass=env:PINLIST_KEYSTORE_PASSWORD -p:AndroidSigningKeyAlias=pinlist -p:AndroidSigningKeyPass=env:PINLIST_KEYSTORE_PASSWORD; exit $LASTEXITCODE"
 if errorlevel 1 (
   echo.
   echo Build failed. A wrong password shows up above as a keystore error.
-  echo Is the Android workload installed?  dotnet workload install android
+  echo Is the Android workload installed?  dotnet workload install android --version 11.0.100.1
   if exist "%BUILD%" rmdir /s /q "%BUILD%"
   pause
   exit /b 1

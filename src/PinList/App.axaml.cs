@@ -909,10 +909,11 @@ public partial class App : Application
     static LineIcon MenuIcon(string key) => new() { Data = (Geometry)Current!.FindResource(key)!, Width = 15, Height = 15 };
 
     /// <summary>
-    /// A menu entry with a switch on the right (Transparent, Sync this list). Clicking it flips the switch and runs
-    /// <paramref name="toggle"/>. <c>IsChecked</c> tells the state, and screen readers hear a checkable entry.
+    /// A menu entry with a switch on the right (Transparent, Sync this list). Clicking it runs <paramref name="toggle"/>
+    /// and the menu stays open: the switch then shows <paramref name="isOn"/> again (a sync that needs a sign-in that
+    /// was cancelled stays off). <c>IsChecked</c> tells the state, and screen readers hear a checkable entry.
     /// </summary>
-    public static MenuItem CreateSwitch(string header, bool isOn, Action toggle, string? icon = null)
+    public static MenuItem CreateSwitch(string header, Func<bool> isOn, Func<Task> toggle, string? icon = null)
     {
         var knob = new Avalonia.Controls.Shapes.Ellipse { Width = 12, Height = 12 };
         var track = new Border { Width = 30, Height = 18, CornerRadius = new CornerRadius(9), Padding = new Thickness(2), Child = knob };
@@ -924,17 +925,22 @@ public partial class App : Application
         {
             Header = new DockPanel { Children = { track, text } },
             ToggleType = MenuItemToggleType.CheckBox,
-            IsChecked = isOn,
+            IsChecked = isOn(),
+            StaysOpenOnClick = true,
         };
         mi.Classes.Add("switch");
         Avalonia.Automation.AutomationProperties.SetName(mi, header);
-        track.Classes.Set("on", isOn);
+        track.Classes.Set("on", mi.IsChecked);
         mi.PropertyChanged += (_, e) =>
         {
             if (e.Property == MenuItem.IsCheckedProperty) track.Classes.Set("on", mi.IsChecked);
         };
         if (icon != null) mi.Icon = MenuIcon(icon);
-        mi.Click += (_, _) => Dispatcher.UIThread.Post(toggle, DispatcherPriority.Background);
+        mi.Click += (_, _) => Dispatcher.UIThread.Post(async () =>
+        {
+            await toggle();
+            mi.IsChecked = isOn();
+        }, DispatcherPriority.Background);
         return mi;
     }
 

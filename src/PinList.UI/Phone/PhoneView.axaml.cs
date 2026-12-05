@@ -23,8 +23,11 @@ namespace PinList;
 /// <summary>The three screens of the bottom bar.</summary>
 public enum PhoneSection { Lists, Archive, Settings }
 
-/// <summary>One choice of a bottom sheet. <paramref name="IsOn"/> (not null) draws a switch on its right.</summary>
-internal sealed record SheetOption(string Text, Action Run, bool Danger = false, string? Icon = null, bool? IsOn = null);
+/// <summary>
+/// One choice of a bottom sheet. <paramref name="IsOn"/> (not null) makes it a setting: a switch on its right shows
+/// the state, and choosing it leaves the sheet open (the switch follows the new state).
+/// </summary>
+internal sealed record SheetOption(string Text, Action Run, bool Danger = false, string? Icon = null, Func<bool>? IsOn = null);
 
 /// <summary>
 /// The phone app: the cards (one per board), one board full screen, the archive and the settings, with a bottom bar
@@ -990,6 +993,7 @@ public partial class PhoneView : UserControl
     /// <summary>A sheet whose first part is something else than a row (the color swatches of a list).</summary>
     void ShowSheetWithRow(string title, Control? first, SheetOption[] options)
     {
+        _sheetSwitches.Clear();
         var panel = new StackPanel();
         if (first != null) panel.Children.Add(first);
         foreach (var option in options)
@@ -999,13 +1003,27 @@ public partial class PhoneView : UserControl
                 Content = option.Text,
                 Icon = option.Icon == null ? null : Application.Current!.FindResource(option.Icon) as Avalonia.Media.Geometry,
                 HasSwitch = option.IsOn != null,
-                SwitchOn = option.IsOn == true,
+                SwitchOn = option.IsOn?.Invoke() == true,
             };
             if (option.Danger) row.Classes.Add("danger");
-            row.Click += (_, _) => { HideSheet(); option.Run(); };
+            if (option.IsOn is { } isOn)
+            {
+                _sheetSwitches.Add((row, isOn));
+                row.Click += (_, _) => { option.Run(); RefreshSheetSwitches(); };
+            }
+            else row.Click += (_, _) => { HideSheet(); option.Run(); };
             panel.Children.Add(row);
         }
         ShowSheetContent(title, panel);
+    }
+
+    /// <summary>The switches of the open sheet and how each reads its state.</summary>
+    readonly System.Collections.Generic.List<(SheetRow Row, Func<bool> IsOn)> _sheetSwitches = new();
+
+    /// <summary>The switches of the open sheet show the current state again (after a setting changed).</summary>
+    void RefreshSheetSwitches()
+    {
+        foreach (var (row, isOn) in _sheetSwitches) row.SwitchOn = isOn();
     }
 
     void ShowSheetContent(string title, Control content)
@@ -1020,6 +1038,7 @@ public partial class PhoneView : UserControl
     {
         SheetLayer.IsVisible = false;
         SheetContent.Content = null;
+        _sheetSwitches.Clear();
     }
 
     void SheetBackground_Tapped(object? sender, TappedEventArgs e) => HideSheet();
@@ -1084,10 +1103,10 @@ public partial class PhoneView : UserControl
         {
             // the list's own setting (a desktop widget's "Transparent", so it syncs). On the phone only the home
             // screen widgets follow it: the list screen has nothing behind it to show through.
-            new("Transparent widgets", () => SetBoardTransparent(board, !board.Transparent), Icon: "Line.Transparent", IsOn: board.Transparent),
+            new("Transparent widgets", () => SetBoardTransparent(board, !board.Transparent), Icon: "Line.Transparent", IsOn: () => board.Transparent),
         };
-        if (_sync?.IsAvailable == true)
-            options.Add(new("Sync this list", () => _ = _sync.SetSynced(board, !board.Synced), Icon: "Line.Sync", IsOn: board.Synced));
+        if (_sync is { IsAvailable: true } sync)
+            options.Add(new("Sync this list", () => _ = SetSynced(sync, board), Icon: "Line.Sync", IsOn: () => board.Synced));
         if (CopyText.Count(board) > 0)
             options.Add(new("Copy all items", () => Copied(Copying.Board(this, board)), Icon: "Line.Copy"));
         options.Add(fromCard ? new("Open", () => ShowBoard(board), Icon: "Line.Folder") : new("Rename", BeginTitleEdit, Icon: "Line.Rename"));
@@ -1114,7 +1133,12 @@ public partial class PhoneView : UserControl
             button.Classes.Set("selected", style.Key == board.Style);
             Avalonia.Automation.AutomationProperties.SetName(button, style.Name);
             string key = style.Key;
-            button.Click += (_, _) => { HideSheet(); SetBoardStyle(board, key); };
+            // the sheet stays open, so another color can be tried. The ring moves to the new color
+            button.Click += (_, _) =>
+            {
+                SetBoardStyle(board, key);
+                foreach (var swatch in swatches.Children) swatch.Classes.Set("selected", swatch == button);
+            };
             swatches.Children.Add(button);
         }
         var label = new TextBlock { Text = "List color", FontSize = 13, Margin = new Thickness(22, 4, 16, 0) };
@@ -1126,6 +1150,13 @@ public partial class PhoneView : UserControl
     {
         board.Style = key; // the card and the open list follow (OnOpenBoardChanged, BoardCard)
         Store.MarkDirty();
+    }
+
+    /// <summary>Turns sync of the list on or off (after a sign-in, if needed), then the open sheet's switch follows.</summary>
+    async Task SetSynced(SyncService sync, Board board)
+    {
+        await sync.SetSynced(board, !board.Synced);
+        RefreshSheetSwitches();
     }
 
     static void SetBoardTransparent(Board board, bool on)

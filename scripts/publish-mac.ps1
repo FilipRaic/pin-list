@@ -15,7 +15,7 @@ $oldZip = Join-Path $out "PinList.zip"
 if (Test-Path $oldZip) { Remove-Item $oldZip }
 
 Write-Host "Building PinList $version for macOS (Apple Silicon)..."
-dotnet publish src\PinList\PinList.csproj -c Release -f net10.0 -r osx-arm64 --self-contained true -o "$work\publish"
+dotnet publish src\PinList\PinList.csproj -c Release -f net11.0 -r osx-arm64 --self-contained true -o "$work\publish"
 if ($LASTEXITCODE -ne 0) { throw "The build failed." }
 
 # ---- The app bundle ----

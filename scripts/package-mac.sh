@@ -7,9 +7,9 @@ OUT="${2:-release}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT   # the build folder goes, also when a step fails
 
-# Restore runs for every target framework, including net10.0-windows10.0.19041.0, even though only net10.0 is built.
+# Restore runs for every target framework, including net11.0-windows10.0.19041.0, even though only net11.0 is built.
 # EnableWindowsTargeting lets that restore work on macOS (NETSDK1100 otherwise).
-dotnet publish src/PinList/PinList.csproj -c Release -f net10.0 -r osx-arm64 --self-contained true -o "$WORK/publish" \
+dotnet publish src/PinList/PinList.csproj -c Release -f net11.0 -r osx-arm64 --self-contained true -o "$WORK/publish" \
   -p:EnableWindowsTargeting=true
 
 APP="$WORK/PinList.app"

@@ -518,6 +518,55 @@ public class BoardMenuTests : UiTest
         Assert.Equal(Avalonia.Styling.ThemeVariant.Light, w.RequestedThemeVariant);
     }
 
+    /// <summary>Color and Transparent are settings: the menu stays open, so more can be tried and the result seen.</summary>
+    [AvaloniaFact]
+    public void Widget_menu_stays_open_for_color_and_transparency()
+    {
+        var w = OpenNew(("A", new string[0]));
+        w.Board.Transparent = false;
+        var menu = WidgetMenu(w);
+
+        var transparent = MenuItem(menu, "Transparent");
+        Press(transparent, Key.Enter);
+        Assert.True(menu.IsOpen);
+        Assert.True(w.Board.Transparent);
+        Assert.True(transparent.IsChecked);
+        Press(transparent, Key.Enter);
+        Assert.True(menu.IsOpen);
+        Assert.False(w.Board.Transparent);
+        Assert.False(transparent.IsChecked);
+
+        var colors = Swatches(menu, "List color");
+        Press(colors, Key.Right);
+        Press(colors, Key.Enter);
+        Assert.True(menu.IsOpen);
+        Assert.Equal("Light", w.Board.Style);
+        Press(colors, Key.Right);
+        Press(colors, Key.Space);
+        Assert.True(menu.IsOpen);
+        Assert.Equal(Themes.BoardStyles[2].Key, w.Board.Style);
+        Assert.Contains($"{Themes.BoardStyles[2].Name}, 3 of", AutomationProperties.GetName(colors)); // the ring is on the new color
+
+        // every other entry still closes the menu
+        Assert.All(menu.Items.OfType<Avalonia.Controls.MenuItem>().Where(m => m != transparent && m != colors),
+            m => Assert.False(m.StaysOpenOnClick));
+        Press(MenuItem(menu, "Copy all items"), Key.Enter);
+        Assert.False(menu.IsOpen);
+    }
+
+    [AvaloniaFact]
+    public void Category_menu_stays_open_for_its_color()
+    {
+        var w = OpenNew(("A", new[] { "a" }));
+        var cat = w.Board.Categories[0];
+        var menu = CategoryMenu(w, cat);
+        var colors = Swatches(menu, "Color");
+        Press(colors, Key.Right);
+        Press(colors, Key.Enter);
+        Assert.True(menu.IsOpen);
+        Assert.Equal(colors.HighlightedHex, cat.Color);
+    }
+
     [AvaloniaFact]
     public void Widget_menu_opens_lists_the_archive_and_settings()
     {

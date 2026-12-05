@@ -3,6 +3,19 @@
 All notable changes to PinList are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [2.12.0] - 2026-12-05
+
+Menus stay open while you pick a list's look, Xiaomi phones keep the widget's colors, and PinList runs on .NET 11.
+
+### Fixed
+- **Android:** on Xiaomi phones (HyperOS and MIUI) in dark mode, the home screen widget still lost its list's color and its text had the wrong contrast. HyperOS recolors apps in dark mode with its own method, which skipped the earlier fix. PinList now tells it to use Android's own rules, which leave the widget alone, and the widget is drawn with PinList's own theme instead of Android's default light one
+- **Windows and macOS:** in a row of colors in a menu, moving with the arrow keys and then picking a color could leave a ring on every color you passed. Only the chosen color has a ring now
+
+### Changed
+- **Menus stay open** after you pick a color or flip a switch (**Transparent**, **Sync this list**), on the desktop and on the phone, so you see the change and can try another color right away. The ring moves to the new color. The other menu entries still close the menu, and turning on sync while signed out still closes it for the Google sign-in. A category's color in its right-click menu on the desktop works the same way
+- **Windows:** PinList now needs the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) instead of the .NET 10 one. If it's missing, Windows offers a download link the first time you start PinList. The Mac app and the Android app bring everything they need, as before
+- PinList is built with .NET 11 (Android 17, API level 37). The exact .NET SDK for every build is pinned in `global.json`, so local builds, the CI and the releases always use the same one
+
 ## [2.11.0] - 2026-12-03
 
 PinList stays out of the taskbar and the Dock, phone widgets keep their list's color, and feedback can carry screenshots.
