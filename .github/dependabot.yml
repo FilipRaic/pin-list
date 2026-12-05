@@ -32,8 +32,11 @@ updates:
     groups:
       avalonia:
         patterns: [ "Avalonia*" ]
+      # Dependabot doesn't always give a package to the first group it matches, and twice it moved Avalonia in
+      # the test-packages pull request (#23, #30) and closed the Avalonia one, so Avalonia is left out here
       test-packages:
         patterns: [ "*" ]
+        exclude-patterns: [ "Avalonia*" ]
     ignore:
       # xUnit v3 4.x only runs with Microsoft's new test runner (Microsoft.Testing.Platform). Moving to it changes
       # both test projects, the coverage tool and the CI test commands, so it's done on purpose, not by Dependabot.
