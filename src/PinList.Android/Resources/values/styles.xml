@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <resources>
   <!-- Avalonia's activity is an AppCompatActivity, so the theme must come from AppCompat -->
+  <!-- Also the app's own theme (AndroidManifest.xml), which the launcher uses when it draws the home screen widget.
+       Without one the widget got Android's default Light theme, and on HyperOS (Xiaomi) the system's dark mode
+       recolors apps with a Light theme: a pink list turned gray with text of the wrong contrast.
+       PinList draws every color itself, so the system's dark mode must never recolor anything. -->
   <style name="PinListTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
     <item name="android:windowBackground">@android:color/black</item>
+    <item name="android:forceDarkAllowed">false</item>
   </style>
   <!-- The small screens a home screen widget opens over the launcher: the add box and the list chooser -->
   <style name="PinListDialogTheme" parent="Theme.AppCompat.DayNight.Dialog.MinWidth">

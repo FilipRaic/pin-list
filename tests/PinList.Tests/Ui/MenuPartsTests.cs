@@ -44,6 +44,29 @@ public class MenuPartsTests : UiTest
         Assert.Equal("#0000FF", picked);
     }
 
+    /// <summary>Only the highlighted swatch has a ring, also after moving along the row (the menu stays open).</summary>
+    [AvaloniaFact]
+    public void Only_the_highlighted_swatch_has_a_ring()
+    {
+        var swatch = new SwatchMenuItem("Color", Three, "#FF0000", _ => { });
+        OpenMenu(swatch);
+        var rings = FindAll<Border>(swatch).Where(b => b.Width == 24).ToList();
+        bool Ringed(Border b) => b.BorderBrush is Avalonia.Media.ISolidColorBrush { Color.A: > 0 };
+
+        Assert.Equal(new[] { true, false, false }, rings.Select(Ringed));
+        Press(swatch, Key.Right);
+        Press(swatch, Key.Right);
+        Assert.Equal(new[] { false, false, true }, rings.Select(Ringed));
+        Press(swatch, Key.Left);
+        Assert.Equal(new[] { false, true, false }, rings.Select(Ringed));
+
+        // picking a list color changes resources: the rings that were highlighted before must not come back
+        Avalonia.Application.Current!.Resources["SwatchTestPing"] = 1;
+        Pump();
+        Assert.Equal(new[] { false, true, false }, rings.Select(Ringed));
+        Avalonia.Application.Current.Resources.Remove("SwatchTestPing");
+    }
+
     [AvaloniaFact]
     public void Space_picks_too_and_the_current_color_starts_highlighted()
     {
@@ -81,8 +104,14 @@ public class MenuPartsTests : UiTest
     public void Switch_items_show_their_state()
     {
         int toggles = 0;
-        var on = App.CreateSwitch("Transparent", true, () => toggles++, "Line.Transparent");
-        var off = App.CreateSwitch("Sync this list", false, () => { });
+        bool state = true;
+        var on = App.CreateSwitch("Transparent", () => state, () =>
+        {
+            toggles++;
+            state = !state;
+            return Task.CompletedTask;
+        }, "Line.Transparent");
+        var off = App.CreateSwitch("Sync this list", () => false, () => Task.CompletedTask);
         Assert.True(on.IsChecked);
         Assert.False(off.IsChecked);
         Assert.Contains("switch", on.Classes);
@@ -95,10 +124,11 @@ public class MenuPartsTests : UiTest
         Assert.Contains("on", track.Classes);
         Assert.DoesNotContain("on", FindAll<Border>(off).First(b => b.Classes.Contains("switchtrack")).Classes);
 
+        Assert.True(on.StaysOpenOnClick);
         on.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent, on));
         Pump();
         Assert.Equal(1, toggles);
-        on.IsChecked = false;
+        Assert.False(on.IsChecked); // the switch shows the new state
         Assert.DoesNotContain("on", track.Classes);
     }
 
@@ -127,7 +157,7 @@ public class MenuPartsTests : UiTest
     public void The_check_mark_of_switches_and_swatches_is_hidden()
     {
         var swatch = new SwatchMenuItem("Color", Three, "#FF0000", _ => { });
-        var sw = App.CreateSwitch("Transparent", true, () => { });
+        var sw = App.CreateSwitch("Transparent", () => true, () => Task.CompletedTask);
         OpenMenu(swatch, sw);
         foreach (var item in new Avalonia.Controls.MenuItem[] { swatch, sw })
             Assert.False(FindAll<ContentControl>(item).First(c => c.Name == "PART_ToggleIconPresenter").IsVisible);

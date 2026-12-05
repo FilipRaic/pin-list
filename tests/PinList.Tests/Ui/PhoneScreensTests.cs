@@ -70,6 +70,25 @@ public partial class PhoneTests
         Assert.False(sync.SwitchOn);
         ChooseColor("Yellow");
         Assert.Equal("Yellow", b.Style);
+        // the sheet stays open, so another color can be tried, and the ring moves to the new color
+        Assert.True(_view.SheetOpen);
+        Assert.DoesNotContain("selected", swatches[0].Classes);
+        Assert.Contains("selected", swatches.Single(x => NameOf(x) == "Yellow").Classes);
+        ChooseColor("Pink");
+        Assert.Equal("Pink", b.Style);
+        Assert.Single(swatches, x => x.Classes.Contains("selected"));
+
+        // so does Sync this list, its switch shows the new state
+        Choose("Sync this list");
+        Assert.True(b.Synced);
+        Assert.True(_view.SheetOpen);
+        Assert.True(sync.SwitchOn);
+        Choose("Sync this list");
+        Assert.False(b.Synced);
+        Assert.False(sync.SwitchOn);
+
+        // other choices still close it
+        Choose("Copy all items");
         Assert.False(_view.SheetOpen);
     }
 
@@ -87,6 +106,11 @@ public partial class PhoneTests
         Choose("Transparent widgets");
         Assert.False(b.Transparent); // the same setting a desktop widget has, so it syncs
         Assert.True(Saver.Requests > 0);
+        Assert.True(_view.SheetOpen); // a setting: the sheet stays open and the switch follows
+        Assert.False(row.SwitchOn);
+        Choose("Transparent widgets");
+        Assert.True(b.Transparent);
+        Assert.True(row.SwitchOn);
         // the phone's own list screen is solid either way, only the home screen widgets follow it
         b.Transparent = true;
         _view.ShowBoard(b);

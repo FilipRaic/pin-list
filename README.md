@@ -33,7 +33,7 @@ To-do lists pinned to your **Windows** or **macOS** desktop, and in your pocket 
 
 | | |
 |---|---|
-| **Windows** | Windows 10 or 11 (x64) and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (free, from Microsoft). If it's missing, Windows offers a download link the first time you start PinList. |
+| **Windows** | Windows 10 or 11 (x64) and the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (free, from Microsoft). If it's missing, Windows offers a download link the first time you start PinList. |
 | **macOS** | macOS 12 Monterey or newer, on a Mac with Apple Silicon (M1 or newer). Nothing else to install. |
 | **Android** | Android 8.0 or newer. |
 
@@ -119,7 +119,7 @@ Change your answer at any time with **Check for updates** in **Settings** (on th
 | All lists | **⋯ → All lists** or the tray / menu bar menu opens the PinList window on every list as a card. Click one to open and edit it, right-click for its menu, drag it to put the lists in another order (the order syncs to your other devices). Each card's preview starts with the items due first. The **Widget** switch on each card shows or hides that list's widget on this computer. Lists sync whatever the switch says. **+ New list** at the end adds a list. With no lists it says *No lists yet, create one to get started*. |
 | Hide a widget | **⋯ → Hide widget**. The list stays in **All lists** and on your other devices. Ctrl+Z brings the widget back. |
 | Rename a widget | Double-click its header. The title is optional. Leave it empty for no title. |
-| List color | **⋯ → List color** is a row of colors (use the arrow keys and Enter). **⋯ → Transparent** is a switch. On the phone it is **Transparent widgets** in the list's menu: the same setting, but there it only changes the home screen widgets. |
+| List color | **⋯ → List color** is a row of colors (use the arrow keys and Enter). **⋯ → Transparent** is a switch. The menu stays open after a color or a switch, so you see the change and can try another. On the phone it is **Transparent widgets** in the list's menu: the same setting, but there it only changes the home screen widgets. |
 | App theme | **Settings → Appearance**: *System* (default), *Light* or *Dark*. Applies to menus, dialogs and the PinList window. |
 | Move / resize | Drag the header / drag the edges. The 🔒 button locks position and size. |
 | Archive | **⋯ → Archive** or the tray / menu bar menu. Items are grouped by day. Enter or double-click restores, Delete removes permanently (after asking), Ctrl+Z undoes, Ctrl+F searches. The **Restore** and **Delete** buttons under the list act on the selected items, and the same buttons show on the row under the mouse. |
@@ -140,7 +140,7 @@ Widgets can't be closed with Alt+F4 by accident. Use **⋯ → Hide widget** to 
 | Add an item | Type in **Add item** and press Enter on the keyboard. The keyboard stays open for the next one. |
 | Complete an item | Tap the circle (tap again quickly to cancel). |
 | Edit | Tap the text of an item, or the list's title. |
-| Menus | **Press and hold** a card, a category or an item: due date, reminder, move to another list, copy, color, rename, delete. A list's menu has a row of list colors and a **Sync this list** switch. Swipe a menu down to close it. |
+| Menus | **Press and hold** a card, a category or an item: due date, reminder, move to another list, copy, color, rename, delete. A list's menu has a row of list colors and the **Transparent widgets** and **Sync this list** switches. It stays open after a color or a switch, so you can change more. Swipe a menu down to close it. |
 | Reorder | Press and hold, then drag: cards on the first screen, items and categories in a list. Hold near the top or bottom edge to scroll. The order of the cards syncs. |
 | Undo | The *Undo* button in the bar that appears after deleting, completing or moving. |
 | Archive | The **Archive** tab. Completed items are grouped by day. Tap one to restore or delete it. |
@@ -219,11 +219,13 @@ To move your lists to another device, use **Export** and **Import**.
 
 ## Building from source
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), exactly the version in [`global.json`](global.json) (11.0.100). The file pins it, so your builds, the CI and the releases all use the same SDK. A build with any other SDK version stops and names the one it needs:
 
 ```powershell
-winget install Microsoft.DotNet.SDK.10
+winget install Microsoft.DotNet.SDK.11 --version 11.0.100
 ```
+
+Dependabot opens a pull request when a newer SDK comes out. It changes `global.json` and the CI follows it, so install the new version locally after merging it.
 
 Then, on Windows:
 
@@ -245,13 +247,13 @@ Both `.bat` scripts close a running PinList first, because only one instance can
 
 `Directory.Build.props` keeps build folders small: native debug symbols are never copied, and a build without `-r` only gets the native libraries for its own system (Windows or macOS). A desktop build folder is about 90 MB.
 
-**Android:** install the workload once with `dotnet workload install android` (it needs the Android SDK and a JDK, and installing [Android Studio](https://developer.android.com/studio) gives you both). Then `dotnet build src/PinList.Android -c Release` makes `src/PinList.Android/bin/Release/net10.0-android/com.pinlist.app-Signed.apk` (signed with a debug key, see *Releasing* for the real one).
+**Android:** install the workload once with `dotnet workload install android --version 11.0.100.1` (the version is pinned like the SDK: `ANDROID_WORKLOAD_VERSION` in the workflows). It needs the Android SDK with the API 37 platform and a JDK. Installing [Android Studio](https://developer.android.com/studio) gives you both, and `dotnet build src/PinList.Android -t:InstallAndroidDependencies -f net11.0-android -p:AcceptAndroidSDKLicenses=true` adds a missing platform. Then `dotnet build src/PinList.Android -c Release` makes `src/PinList.Android/bin/Release/net11.0-android/com.pinlist.app-Signed.apk` (signed with a debug key, see *Releasing* for the real one).
 
 To try something without touching your real lists, point the desktop app at another folder. Such a run doesn't change *Start with Windows* and can run next to your normal PinList:
 
 ```powershell
 $env:PINLIST_DATA_DIR = "C:\Temp\pinlist-test"
-dotnet run --project src\PinList\PinList.csproj -f net10.0-windows10.0.19041.0
+dotnet run --project src\PinList\PinList.csproj -f net11.0-windows10.0.19041.0
 ```
 
 ### Tests
@@ -278,14 +280,14 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`):
 1. Update `<Version>` in [`Version.props`](Version.props). It is the one version for every app (Android's version code follows from it). Add a `## [x.y.z] - date` section to [CHANGELOG.md](CHANGELOG.md), which becomes the release notes.
 2. Commit, tag the commit with the same version and push both (they can go together):
    ```powershell
-   git tag v2.11.0
-   git push origin master v2.11.0
+   git tag v2.12.0
+   git push origin master v2.12.0
    ```
 3. The release workflow checks that the tag is on `master`, matches `Version.props` and has a CHANGELOG section. Then it **waits for the Build workflow of that commit** (tests, coverage, all three apps) and stops if it failed, so nothing is published from a broken commit. After that it builds `PinList.exe`, `PinList.zip` and `PinList.apk` and creates a GitHub release with all three, their `.sha256` checksums and the version's CHANGELOG section as release notes.
 4. If the Build failed: when it failed by chance, re-run it, then **Re-run failed jobs** on the release (the tag stays). When it needs a fix, commit the fix and move the tag to it:
    ```powershell
-   git tag -f v2.11.0
-   git push -f origin v2.11.0
+   git tag -f v2.12.0
+   git push -f origin v2.12.0
    ```
 
 **The Android signing key.** Phones only install an update that is signed with the same key as the installed app, so every release uses one key, kept in the repository secrets. Create it once, and keep the file and password safe, because a lost key means users must uninstall to update:
@@ -301,7 +303,7 @@ keytool -genkeypair -v -keystore pinlist-release.keystore -alias pinlist -keyalg
 
 **The website in Google search.** The site is a GitHub Pages project site, so it is set up in [Google Search Console](https://search.google.com/search-console) as a *URL prefix* property for `https://filipraic.github.io/pin-list/` (a *Domain* property needs DNS access to `github.io`). Verify it with the *HTML tag* method: add Google's `<meta name="google-site-verification" ...>` tag to the `<head>` of `docs/index.html` and push. Then submit `sitemap.xml` under **Sitemaps**. When a page is added to `docs/`, add it to `docs/sitemap.xml` and give it a `<link rel="canonical">` and the `og:` tags like the other pages. A `robots.txt` in `docs/` would have no effect, because search engines only read it at the root of `filipraic.github.io`.
 
-Every push and pull request to `master` is also built (warnings count as errors) and tested by `.github/workflows/build.yml`, which also builds the Windows exe, the Mac app and the Android APK the same way the release does. Commits that only change `docs/`, Markdown files (except `CHANGELOG.md`) or the license skip it, and a new push to a pull request stops the run for its old commit. It can also be started by hand under **Actions → Build → Run workflow**, for example for a tagged commit that wasn't the last one of its push. The release workflow can only read the repository, except its last job, which creates the release. The one action in it that isn't GitHub's own is used at an exact commit. Dependabot opens pull requests when the GitHub Actions, Avalonia or test packages have updates (all action updates together in one, and all Avalonia packages of every project together in one). Dependabot can't update the Android project, so when it moves Avalonia, change `Avalonia.Android` in `src/PinList.Android/PinList.Android.csproj` to the same version by hand.
+Every push and pull request to `master` is also built (warnings count as errors) and tested by `.github/workflows/build.yml`, which also builds the Windows exe, the Mac app and the Android APK the same way the release does. Commits that only change `docs/`, Markdown files (except `CHANGELOG.md`) or the license skip it, and a new push to a pull request stops the run for its old commit. It can also be started by hand under **Actions → Build → Run workflow**, for example for a tagged commit that wasn't the last one of its push. The release workflow can only read the repository, except its last job, which creates the release. The one action in it that isn't GitHub's own is used at an exact commit. Dependabot opens pull requests when the GitHub Actions, Avalonia, the test packages or the .NET SDK in `global.json` have updates (all action updates together in one, and all Avalonia packages of every project together in one). With a new SDK, also check `dotnet workload search version` and move `ANDROID_WORKLOAD_VERSION` in both workflows when the SDK's feature band changes (11.0.1xx to 11.0.2xx). Dependabot can't update the Android project, so when it moves Avalonia, change `Avalonia.Android` in `src/PinList.Android/PinList.Android.csproj` to the same version by hand.
 
 ## Project structure
 
@@ -315,6 +317,7 @@ pin-list/
 │                           and sitemap.xml (the pages for search engines)
 ├─ scripts/                 run.bat, publish.bat, publish-android.bat, publish-mac.bat (+ .ps1), package-mac.sh
 ├─ Version.props            the version of every app
+├─ global.json              the exact .NET SDK for every build (local, CI and releases)
 ├─ Directory.Build.props    keeps build output small (see Building from source)
 ├─ src/PinList.Core/        no UI, runs everywhere
 │  ├─ Models/               Board → Category → TodoItem, ArchivedItem, Settings, AppData

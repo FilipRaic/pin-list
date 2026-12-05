@@ -12,6 +12,11 @@ on:
     paths: [ '**', '!docs/**', '!**.md', '!LICENSE', 'CHANGELOG.md' ]
   workflow_dispatch:
 
+# The Android workload's version (a workload set of the SDK in global.json), the same in build.yml and release.yml.
+# Workload sets: dotnet workload search version. Locally: dotnet workload install android --version <this>
+env:
+  ANDROID_WORKLOAD_VERSION: 11.0.100.1
+
 # Read-only token: this workflow only compiles and tests the code.
 permissions:
   contents: read
@@ -30,9 +35,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # the exact .NET SDK of global.json, the same one used for local builds
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       # PinList.Desktop.slnf is the solution without the Android app (the android job builds that),
       # so this job doesn't need the Android workload. Warnings fail the build, so they get fixed before they pile up.
@@ -53,7 +59,7 @@ jobs:
       - name: Publish PinList.exe
         shell: pwsh
         run: |
-          dotnet publish src/PinList/PinList.csproj -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained false `
+          dotnet publish src/PinList/PinList.csproj -c Release -f net11.0-windows10.0.19041.0 -r win-x64 --self-contained false `
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$env:RUNNER_TEMP/windows"
           if (-not (Test-Path "$env:RUNNER_TEMP/windows/PinList.exe")) { throw "PinList.exe was not built" }
 
@@ -65,9 +71,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # the exact .NET SDK of global.json, the same one used for local builds
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       - name: Test Core on macOS
         timeout-minutes: 5
@@ -84,18 +91,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # the exact .NET SDK of global.json, the same one used for local builds
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       - name: Test Core on Linux
         timeout-minutes: 5
         run: dotnet test tests/PinList.Core.Tests -c Release
 
       - name: Install the .NET Android workload
-        run: dotnet workload install android
+        run: dotnet workload install android --version "$ANDROID_WORKLOAD_VERSION"
 
       - name: Build the APK
         run: |
-          dotnet publish src/PinList.Android/PinList.Android.csproj -c Release -f net10.0-android -o "$RUNNER_TEMP/android"
+          dotnet publish src/PinList.Android/PinList.Android.csproj -c Release -f net11.0-android -o "$RUNNER_TEMP/android"
           test -f "$RUNNER_TEMP/android/com.pinlist.app-Signed.apk" || { echo "::error::The APK was not built"; exit 1; }

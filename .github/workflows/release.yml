@@ -7,6 +7,11 @@ on:
   push:
     tags: [ 'v*' ]
 
+# The Android workload's version (a workload set of the SDK in global.json), the same in build.yml and release.yml.
+# Workload sets: dotnet workload search version. Locally: dotnet workload install android --version <this>
+env:
+  ANDROID_WORKLOAD_VERSION: 11.0.100.1
+
 # Read-only for every job; only the publish job below may write (it creates the release)
 permissions:
   contents: read
@@ -87,9 +92,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # the exact .NET SDK of global.json, the same one used for local builds
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       # Google sign-in for sync (see GOOGLE-REQUIREMENTS.md): the Desktop client ID goes into the app.
       # The file is written only here, from the repository secrets, and is never committed.
@@ -102,9 +108,9 @@ jobs:
       - name: Publish
         shell: pwsh
         run: |
-          # Single-file exe; needs the .NET 10 Desktop Runtime on the user's PC (WinForms is used for the tray icon).
+          # Single-file exe; needs the .NET 11 Desktop Runtime on the user's PC (WinForms is used for the tray icon).
           # Avalonia's native libraries (Skia, HarfBuzz) go inside the exe and are unpacked on first start.
-          dotnet publish src/PinList/PinList.csproj -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained false `
+          dotnet publish src/PinList/PinList.csproj -c Release -f net11.0-windows10.0.19041.0 -r win-x64 --self-contained false `
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
 
           New-Item -ItemType Directory -Force release | Out-Null
@@ -126,9 +132,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # the exact .NET SDK of global.json, the same one used for local builds
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       # Google sign-in for sync (see GOOGLE-REQUIREMENTS.md): the Desktop client ID goes into the app.
       # The file is written only here, from the repository secrets, and is never committed.
@@ -155,12 +162,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # the exact .NET SDK of global.json, the same one used for local builds
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
 
       - name: Install the .NET Android workload
-        run: dotnet workload install android
+        run: dotnet workload install android --version "$ANDROID_WORKLOAD_VERSION"
 
       # Every release must be signed with the same key, or phones refuse to update the app.
       # The key lives in the repository secrets (see "Releasing a new version" in the README).
@@ -175,7 +183,7 @@ jobs:
             exit 1
           fi
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/pinlist.keystore"
-          dotnet publish src/PinList.Android/PinList.Android.csproj -c Release -f net10.0-android -o out \
+          dotnet publish src/PinList.Android/PinList.Android.csproj -c Release -f net11.0-android -o out \
             -p:AndroidKeyStore=true \
             -p:AndroidSigningKeyStore="$RUNNER_TEMP/pinlist.keystore" \
             -p:AndroidSigningStorePass=env:ANDROID_KEYSTORE_PASSWORD \
