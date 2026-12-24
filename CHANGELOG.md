@@ -3,6 +3,14 @@
 All notable changes to PinList are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [2.12.1] - 2026-12-24
+
+Home screen widgets get their list's color, and keep up with it, on Android 17 and Xiaomi phones with HyperOS 4.
+
+### Fixed
+- **Android:** on Android 17 (also HyperOS 4 on Xiaomi phones), a home screen widget kept its old color, transparency and title when you changed them, until you removed the widget and added it again. Android sent the old look once more right after the new one. PinList now sends the new look last
+- **Android:** on Xiaomi phones with HyperOS 4, the home screen widget could have the wrong color: a pink list was dark gray, with dark text that was hard to read. Dark mode wasn't the reason, so the fixes in 2.11.0 and 2.12.0 couldn't help. The new HyperOS home screen can share one color between all widgets that use the same image. Each list color now has its own image, and the icons and circles are sent in their final color
+
 ## [2.12.0] - 2026-12-05
 
 Menus stay open while you pick a list's look, Xiaomi phones keep the widget's colors, and PinList runs on .NET 11.

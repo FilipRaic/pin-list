@@ -67,9 +67,72 @@ public class SyncIconTests
     }
 }
 
+/// <summary>
+/// The Android widget's files. HyperOS 4 (Xiaomi) draws widgets with a launcher of its own, in which every view that
+/// shows the same image shares one color: coloring an image for one widget recolored it in all of them.
+/// </summary>
+public class AndroidWidgetFilesTests
+{
+    static string AndroidFile(params string[] parts) =>
+        AndroidManifestTests.RepoFile(new[] { "src", "PinList.Android" }.Concat(parts).ToArray());
+
+    public static TheoryData<string, bool> Looks()
+    {
+        var looks = new TheoryData<string, bool>();
+        foreach (var style in Themes.BoardStyles)
+        {
+            looks.Add(style.Key, false);
+            looks.Add(style.Key, true);
+        }
+        return looks;
+    }
+
+    [Theory]
+    [MemberData(nameof(Looks))]
+    public void Every_list_color_has_a_background_image_in_that_color(string style, bool transparent)
+    {
+        var data = new AppData();
+        var board = new Board { Title = "Work", Style = style, Transparent = transparent };
+        data.Boards.Add(board);
+        var look = WidgetModel.For(data, board.Id, false).Look;
+
+        var image = File.ReadAllText(AndroidFile("Resources", "drawable", look.Shape + ".xml"));
+
+        Assert.Contains($"<solid android:color=\"#{look.Background:X8}\"/>", image);
+    }
+
+    [Fact]
+    public void No_widget_image_is_recolored_in_the_launcher()
+    {
+        foreach (var file in Directory.GetFiles(AndroidFile("Widget"), "*.cs"))
+        {
+            var code = File.ReadAllText(file);
+            Assert.DoesNotContain("\"setColorFilter\"", code);
+            Assert.DoesNotContain("\"setImageAlpha\"", code);
+        }
+        foreach (var file in Directory.GetFiles(AndroidFile("Resources", "layout"), "list_widget*.xml"))
+            Assert.DoesNotContain("android:tint=", File.ReadAllText(file));
+    }
+
+    /// <summary>
+    /// Android 17 answers "the rows changed" by sending the whole widget it has now once more. Said after the new
+    /// look, that is still the old one, so a placed widget kept its old color until it was removed and added again.
+    /// </summary>
+    [Fact]
+    public void The_rows_are_announced_before_the_new_look_is_sent()
+    {
+        var code = File.ReadAllText(AndroidFile("Widget", "ListWidgetProvider.cs"));
+        int rows = code.IndexOf("manager.NotifyAppWidgetViewDataChanged(", StringComparison.Ordinal);
+        int look = code.IndexOf("manager.UpdateAppWidget(", StringComparison.Ordinal);
+
+        Assert.True(rows >= 0 && look >= 0, "The widget is no longer refreshed with these two calls: check this test.");
+        Assert.True(rows < look, "UpdateAppWidget must come last, or Android 17 puts the old look back.");
+    }
+}
+
 public class AndroidManifestTests
 {
-    static string RepoFile(params string[] parts)
+    internal static string RepoFile(params string[] parts)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir != null && !File.Exists(Path.Combine(dir.FullName, "PinList.sln"))) dir = dir.Parent;

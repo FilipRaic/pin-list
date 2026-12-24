@@ -67,9 +67,8 @@ public class ListWidgetService : RemoteViewsService
         RemoteViews Category(WidgetRow row)
         {
             var views = new RemoteViews(_context.PackageName, Resource.Layout.list_widget_category);
-            views.SetImageViewResource(Resource.Id.category_arrow,
-                row.Collapsed ? Resource.Drawable.widget_collapsed : Resource.Drawable.widget_expanded);
-            ListWidgetProvider.Tint(views, Resource.Id.category_arrow, row.Color);
+            WidgetImages.SetRowIcon(_context, views, Resource.Id.category_arrow,
+                row.Collapsed ? Resource.Drawable.widget_collapsed : Resource.Drawable.widget_expanded, row.Color);
             views.SetTextViewText(Resource.Id.category_name, row.Text);
             views.SetTextColor(Resource.Id.category_name, ListWidgetProvider.Color(row.Color));
             views.SetTextViewText(Resource.Id.category_count, row.Count.ToString());
@@ -82,7 +81,7 @@ public class ListWidgetService : RemoteViewsService
         RemoteViews Item(WidgetRow row, WidgetLook look)
         {
             var views = new RemoteViews(_context.PackageName, Resource.Layout.list_widget_item);
-            ListWidgetProvider.Tint(views, Resource.Id.item_check, row.Color);
+            WidgetImages.SetRowIcon(_context, views, Resource.Id.item_check, Resource.Drawable.widget_ring, row.Color);
             views.SetContentDescription(Resource.Id.item_check, WidgetModel.CompleteName(row.Text));
             views.SetOnClickFillInIntent(Resource.Id.item_check, Tapped(WidgetTapActivity.Complete, row.Id));
 
@@ -93,7 +92,8 @@ public class ListWidgetService : RemoteViewsService
             views.SetTextViewText(Resource.Id.item_due, row.Due);
             views.SetTextColor(Resource.Id.item_due, ListWidgetProvider.Color(row.DueColor));
             views.SetViewVisibility(Resource.Id.item_reminder, ListWidgetProvider.Shown(row.HasReminder));
-            ListWidgetProvider.Tint(views, Resource.Id.item_reminder, look.Muted); // the screen reader hears it in AccessibleName
+            // the screen reader hears it in AccessibleName
+            WidgetImages.SetRowIcon(_context, views, Resource.Id.item_reminder, Resource.Drawable.widget_bell, look.Muted);
             views.SetContentDescription(Resource.Id.item_body, row.AccessibleName);
             views.SetOnClickFillInIntent(Resource.Id.item_body, Tapped(WidgetTapActivity.Open, row.Id));
             return views;

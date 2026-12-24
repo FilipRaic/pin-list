@@ -10,8 +10,7 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_shape"
-        android:tint="#FF202020"/>
+        android:src="@drawable/widget_shape_dark"/>
 
     <LinearLayout
         android:layout_width="match_parent"
