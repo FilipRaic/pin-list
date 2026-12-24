@@ -88,18 +88,19 @@ public class ListWidgetProvider : AppWidgetProvider
         bool deleted = state.Status == WidgetStatus.Deleted;
         var views = new RemoteViews(context.PackageName, Resource.Layout.list_widget);
 
-        Tint(views, Resource.Id.widget_background, look.Background);
+        WidgetImages.SetBackground(context, views, look);
 
         // Header: title and buttons
         views.SetTextViewText(Resource.Id.widget_title, state.Title);
         views.SetTextColor(Resource.Id.widget_title, Color(look.Text));
-        foreach (int button in new[] { Resource.Id.widget_add, Resource.Id.widget_refresh, Resource.Id.widget_open })
-            Tint(views, button, look.Muted);
+        // the sync button is faded while a sync started with it is running (WidgetSync says "Synced" when it's done)
+        uint refreshColor = WidgetSync.Running(context) ? (look.Muted & 0x00FFFFFF) | 0x40000000 : look.Muted;
+        WidgetImages.SetIcon(context, views, Resource.Id.widget_add, Resource.Drawable.widget_add, look.Muted);
+        WidgetImages.SetIcon(context, views, Resource.Id.widget_refresh, Resource.Drawable.widget_refresh, refreshColor);
+        WidgetImages.SetIcon(context, views, Resource.Id.widget_open, Resource.Drawable.widget_open, look.Muted);
         views.SetViewVisibility(Resource.Id.widget_add, Shown(!deleted));
         views.SetViewVisibility(Resource.Id.widget_open, Shown(!deleted));
         views.SetViewVisibility(Resource.Id.widget_refresh, Shown(state.CanSync));
-        // faded while a sync started with it is running (WidgetSync says "Synced" when it's done)
-        if (WidgetSync.Running(context)) Tint(views, Resource.Id.widget_refresh, (look.Muted & 0x00FFFFFF) | 0x40000000);
         if (!deleted)
         {
             var open = OpenApp(context, widgetId, state.BoardId, null);
@@ -143,10 +144,13 @@ public class ListWidgetProvider : AppWidgetProvider
             views.SetOnClickPendingIntent(Resource.Id.widget_undo, Tap(context, widgetId, WidgetTapActivity.Undo, undo!.Value.itemId));
         }
 
-        manager.UpdateAppWidget(widgetId, views);
+        // The rows first, the look last. Android 17 (HyperOS 4) answers "the rows changed" by sending the whole widget
+        // it has now once more, with new rows. The other way around that was still the old look, sent after the new
+        // one: a placed widget kept its old color, title and Undo bar until it was removed and added again.
 #pragma warning disable CA1422 // see SetRemoteAdapter above
         manager.NotifyAppWidgetViewDataChanged(widgetId, Resource.Id.widget_list);
 #pragma warning restore CA1422
+        manager.UpdateAppWidget(widgetId, views);
     }
 
     // ---- Small helpers for the views ----
@@ -154,13 +158,6 @@ public class ListWidgetProvider : AppWidgetProvider
     internal static ViewStates Shown(bool shown) => shown ? ViewStates.Visible : ViewStates.Gone;
 
     internal static global::Android.Graphics.Color Color(uint argb) => new(unchecked((int)argb));
-
-    /// <summary>Colors a white drawable. The color's transparency goes to the image, since a tint replaces the white fully.</summary>
-    internal static void Tint(RemoteViews views, int imageId, uint argb)
-    {
-        views.SetInt(imageId, "setColorFilter", unchecked((int)(argb | 0xFF000000)));
-        views.SetInt(imageId, "setImageAlpha", (int)(argb >> 24));
-    }
 
     // ---- What taps do ----
 

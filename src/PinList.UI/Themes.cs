@@ -22,6 +22,10 @@ public record ContrastColors(Color Window, Color WindowText, Color Highlight, Co
 /// </summary>
 public static class Themes
 {
+    /// <summary>
+    /// The list colors. Each one also has two images for the Android widget, solid and see-through
+    /// (Resources/drawable/widget_shape_*.xml in PinList.Android). A test checks that they match.
+    /// </summary>
     public static readonly BoardStyle[] BoardStyles =
     {
         new("Dark",   "Dark",   "#202020", true),

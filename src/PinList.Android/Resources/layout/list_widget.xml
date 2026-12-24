@@ -2,8 +2,9 @@
 <!--
     The home screen widget. Android draws it from this layout in the launcher, so only the views a widget
     may use are here. Colors are set in code (ListWidgetProvider) from the list's own color.
+    No android:tint here or in the other widget layouts: on HyperOS 4 (Xiaomi) it would color the image in every
+    widget (see WidgetImages.cs).
     forceDarkAllowed="false" (on every widget layout): the system's dark mode must not recolor the widget.
-    Some phones (HyperOS on a Xiaomi) did, which turned a pink list gray with lightened colors.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
              android:forceDarkAllowed="false"
@@ -16,8 +17,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitXY"
-        android:src="@drawable/widget_shape"
-        android:tint="#FF202020"
+        android:src="@drawable/widget_shape_dark"
         android:importantForAccessibility="no"/>
 
     <LinearLayout

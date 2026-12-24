@@ -28,8 +28,11 @@ public sealed record WidgetRow(
     bool HasReminder = false,
     string AccessibleName = "");
 
-/// <summary>The colors of a home screen widget, from the list's own color (ARGB).</summary>
-public sealed record WidgetLook(uint Background, uint Text, uint Muted, uint Accent, uint Line, bool IsDark);
+/// <summary>
+/// The colors of a home screen widget, from the list's own color (ARGB). <paramref name="Shape"/> is the name of the
+/// Android image with the background in it, one per list color (Resources/drawable/widget_shape_*.xml).
+/// </summary>
+public sealed record WidgetLook(uint Background, uint Text, uint Muted, uint Accent, uint Line, bool IsDark, string Shape);
 
 public enum WidgetStatus { Ok, Empty, Deleted }
 
@@ -161,6 +164,7 @@ public static class WidgetModel
         Themes.ApplyBoard(r, style, transparent);
         Func<string, uint> get = key => Argb(((ISolidColorBrush)r[key]!).Color);
         colors = get;
-        return new WidgetLook(get("BoardBg"), get("TextPrimary"), get("TextMuted"), get("Accent"), get("Line"), style.IsDark);
+        string shape = "widget_shape_" + style.Key.ToLowerInvariant() + (transparent ? "_clear" : "");
+        return new WidgetLook(get("BoardBg"), get("TextPrimary"), get("TextMuted"), get("Accent"), get("Line"), style.IsDark, shape);
     }
 }
