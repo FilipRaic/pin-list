@@ -3,7 +3,7 @@
 All notable changes to PinList are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
-## [2.13.0] - 2026-12-25
+## [2.13.1] - 2026-12-25
 
 PinList for Windows has an installer, needs no .NET anymore and updates itself.
 
