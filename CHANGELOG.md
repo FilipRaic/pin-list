@@ -3,6 +3,22 @@
 All notable changes to PinList are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [2.13.0] - 2026-12-25
+
+PinList for Windows has an installer, needs no .NET anymore and updates itself.
+
+### Added
+- **Windows:** an installer, `PinList-Setup.exe`. You choose the folder, and it needs no administrator. PinList is then in the Start menu and in Windows' list of installed apps, where you can uninstall it. If PinList is running, the installer closes it first
+- **Windows:** **Get it** now updates PinList: it downloads the new version, checks that it's the released file, installs it over the old one and starts PinList again. Before, it only downloaded a file in your browser
+
+### Fixed
+- **Windows:** starting a new version while the old one was still running did nothing and gave no message, so the old version stayed. The installer closes the old version first, and a second PinList no longer crashes when it hands over to the running one
+
+### Changed
+- **Windows:** everything PinList needs is in the installer, so you don't install the .NET Desktop Runtime anymore
+- **Windows:** the single `PinList.exe` is no longer offered. To move to the installer, download `PinList-Setup.exe` from the [website](https://filipraic.github.io/pin-list/#download) and run it. **Get it** in version 2.12.1 and older opens that page. Your lists and settings stay. You can delete the old `PinList.exe` afterwards
+- PinList is built with the .NET SDK 11.0.101
+
 ## [2.12.1] - 2026-12-24
 
 Home screen widgets get their list's color, and keep up with it, on Android 17 and Xiaomi phones with HyperOS 4.

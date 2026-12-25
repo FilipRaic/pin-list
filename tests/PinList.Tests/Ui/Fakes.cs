@@ -41,6 +41,8 @@ public sealed class FakeDialogs : IDialogs
     public DateTime? ReminderAnswer;
     public string? SaveFileAnswer;
     public string? OpenFileAnswer;
+    /// <summary>True: the user clicks Cancel in the download window (the download never runs).</summary>
+    public bool CancelDownload;
 
     public void Reset()
     {
@@ -49,6 +51,7 @@ public sealed class FakeDialogs : IDialogs
         UpdateAnswer = false;
         DueDateAnswer = ReminderAnswer = null;
         SaveFileAnswer = OpenFileAnswer = null;
+        CancelDownload = false;
     }
 
     public Task<int> Choose(Window? owner, string title, string message, int defaultIndex, params (string text, DialogButtonKind kind)[] buttons)
@@ -102,5 +105,12 @@ public sealed class FakeDialogs : IDialogs
     {
         Shown.Add("waiting for sign-in");
         return signIn(CancellationToken.None);
+    }
+
+    public async Task<string?> WaitForDownload(Window? owner, Version version, bool restarts,
+                                               Func<IProgress<double>, CancellationToken, Task<string>> download)
+    {
+        Shown.Add($"download: {version}{(restarts ? ", then restart" : "")}");
+        return CancelDownload ? null : await download(new Progress<double>(), CancellationToken.None);
     }
 }

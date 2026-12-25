@@ -105,20 +105,16 @@ jobs:
           client-id: ${{ secrets.GOOGLE_CLIENT_ID }}
           client-secret: ${{ secrets.GOOGLE_CLIENT_SECRET }}
 
-      - name: Publish
+      # The installer has .NET inside, so users don't install anything else. It's made with Inno Setup, which is
+      # part of GitHub's Windows machines. Installed copies of PinList download exactly this file name to update.
+      - name: Build PinList-Setup.exe
         shell: pwsh
         run: |
-          # Single-file exe; needs the .NET 11 Desktop Runtime on the user's PC (WinForms is used for the tray icon).
-          # Avalonia's native libraries (Skia, HarfBuzz) go inside the exe and are unpacked on first start.
-          dotnet publish src/PinList/PinList.csproj -c Release -f net11.0-windows10.0.19041.0 -r win-x64 --self-contained false `
-            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
-
-          New-Item -ItemType Directory -Force release | Out-Null
-          Copy-Item out/PinList.exe release/PinList.exe
+          scripts/package-windows.ps1 -Out release
 
           # Checksum file, so downloads can be verified (see README)
-          $hash = (Get-FileHash release/PinList.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  PinList.exe" | Out-File release/PinList.exe.sha256 -Encoding ascii -NoNewline
+          $hash = (Get-FileHash release/PinList-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  PinList-Setup.exe" | Out-File release/PinList-Setup.exe.sha256 -Encoding ascii -NoNewline
 
       - uses: actions/upload-artifact@v7
         with:
@@ -229,8 +225,8 @@ jobs:
         with:
           # Every app and its checksum, by name: the release fails instead of going out with a file missing
           files: |
-            release/PinList.exe
-            release/PinList.exe.sha256
+            release/PinList-Setup.exe
+            release/PinList-Setup.exe.sha256
             release/PinList.zip
             release/PinList.zip.sha256
             release/PinList.apk

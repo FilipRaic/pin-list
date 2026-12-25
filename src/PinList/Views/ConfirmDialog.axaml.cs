@@ -81,7 +81,7 @@ public partial class ConfirmDialog : Window
     {
         var notes = NotesBox(update.Notes);
         var dlg = new ConfirmDialog($"PinList {update.Version} is out",
-            notes == null ? "Get it opens the download page." : "What's new:",
+            notes == null ? "Get it downloads the new version." : "What's new:",
             new[] { ("Later", DialogButtonKind.Normal), ("Get it", DialogButtonKind.Accent) }, 1, notes);
         await DialogHost.Run(dlg, owner);
         return dlg._choice == 1;

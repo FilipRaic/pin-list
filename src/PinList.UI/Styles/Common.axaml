@@ -528,6 +528,11 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
+    <!-- How far the download of a new version is -->
+    <Style Selector="ProgressBar">
+        <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+    </Style>
+
     <!-- The dot on Settings while a new version is out -->
     <Style Selector="Ellipse.updatedot">
         <Setter Property="Width" Value="8"/>

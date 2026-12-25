@@ -119,13 +119,84 @@ public class ConfirmDialogTests : DialogTest
         var update = new UpdateInfo(new Version(2, 7, 0));
         bool later = Run<bool, ConfirmDialog>(() => ConfirmDialog.ShowUpdate(null, update), d =>
         {
-            Assert.Equal("Get it opens the download page.", Named<TextBlock>(d, "MessageText").Text);
+            Assert.Equal("Get it downloads the new version.", Named<TextBlock>(d, "MessageText").Text);
             Assert.Null(d.ExtraContent);
             Assert.False(Named<ContentControl>(d, "Extra").IsVisible);
             Click(Buttons(d)[0]);
         });
         Assert.False(later);
         Assert.False(Run<bool, ConfirmDialog>(() => ConfirmDialog.ShowUpdate(null, update), d => Press(d, Key.Escape)));
+    }
+
+    [AvaloniaFact]
+    public void A_download_shows_its_progress_and_closes_when_it_s_done()
+    {
+        IProgress<double>? progress = null;
+        var done = new TaskCompletionSource<string>();
+        var waiting = new AppDialogs().WaitForDownload(null, new Version(2, 13, 0), true, (p, _) =>
+        {
+            progress = p;
+            return done.Task;
+        });
+        Pump();
+        var dlg = Assert.IsType<ConfirmDialog>(DialogHost.Current);
+        Assert.Equal("Downloading PinList 2.13.0", dlg.Title);
+        Assert.Equal("When it's done, PinList closes and starts again with the new version.", Named<TextBlock>(dlg, "MessageText").Text);
+        Assert.Equal(new object[] { "Cancel" }, Buttons(dlg).Select(b => b.Content!));
+        var bar = Assert.IsType<ProgressBar>(dlg.ExtraContent);
+        Assert.Equal("Download progress", Avalonia.Automation.AutomationProperties.GetName(bar));
+        Assert.True(bar.IsIndeterminate); // nothing arrived yet
+        Assert.Equal(App.FindResource("Accent"), bar.Foreground); // PinList's color, not Avalonia's
+
+        progress!.Report(0.4);
+        Assert.True(UiHost.WaitUntil(() => bar.Value == 0.4));
+        Assert.False(bar.IsIndeterminate);
+        Assert.Equal(1, bar.Maximum);
+
+        done.SetResult("setup.exe");
+        Assert.True(UiHost.WaitUntil(() => waiting.IsCompleted));
+        Assert.Equal("setup.exe", waiting.Result);
+        Pump();
+        Assert.Null(DialogHost.Current);
+    }
+
+    [AvaloniaFact]
+    public void Cancel_stops_the_download()
+    {
+        var waiting = new AppDialogs().WaitForDownload(null, new Version(2, 13, 0), false, async (_, ct) =>
+        {
+            await Task.Delay(Timeout.Infinite, ct);
+            return "never";
+        });
+        Pump();
+        var dlg = Assert.IsType<ConfirmDialog>(DialogHost.Current);
+        Assert.Equal("When it's done, Setup opens and installs it.", Named<TextBlock>(dlg, "MessageText").Text);
+        Click(Buttons(dlg)[0]);
+        Assert.True(UiHost.WaitUntil(() => waiting.IsCompleted));
+        Assert.Null(waiting.Result);
+    }
+
+    [AvaloniaFact]
+    public void Cancel_counts_even_when_the_download_finishes_at_that_moment()
+    {
+        var done = new TaskCompletionSource<string>();
+        var waiting = new AppDialogs().WaitForDownload(null, new Version(2, 13, 0), false, (_, _) => done.Task);
+        Pump();
+        Press(DialogHost.Current!, Key.Escape);
+        done.SetResult("setup.exe");
+        Assert.True(UiHost.WaitUntil(() => waiting.IsCompleted));
+        Assert.Null(waiting.Result);
+    }
+
+    [AvaloniaFact]
+    public void A_failed_download_closes_the_window_and_throws()
+    {
+        var waiting = new AppDialogs().WaitForDownload(null, new Version(2, 13, 0), false,
+            (_, _) => Task.FromException<string>(new HttpRequestException("offline")));
+        Assert.True(UiHost.WaitUntil(() => waiting.IsCompleted));
+        Assert.IsType<HttpRequestException>(waiting.Exception!.InnerException);
+        Pump();
+        Assert.Null(DialogHost.Current);
     }
 
     [AvaloniaFact]

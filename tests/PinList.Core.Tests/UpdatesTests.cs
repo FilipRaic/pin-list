@@ -10,14 +10,16 @@ public class UpdatesTests : StoreTestBase
 {
     const string Repo = "https://github.com/FilipRaic/pin-list/";
     const string Downloads = Repo + "releases/download/v2.3.0/";
+    const string Sha = "5f3faee9f11b3828be84cc8898af82a4e7406a3dcef30198ada526d2e62ab9a1";
 
     static string Release(string tag = "v2.3.0", bool draft = false, bool prerelease = false,
-                          string apk = Downloads + "PinList.apk", string apkName = "PinList.apk") => $$"""
+                          string apk = Downloads + "PinList.apk", string apkName = "PinList.apk",
+                          string digest = "sha256:" + Sha) => $$"""
         {
           "tag_name": "{{tag}}", "draft": {{(draft ? "true" : "false")}}, "prerelease": {{(prerelease ? "true" : "false")}},
           "html_url": "{{Repo}}releases/tag/v2.3.0",
           "assets": [
-            { "name": "PinList.exe", "browser_download_url": "{{Downloads}}PinList.exe" },
+            { "name": "PinList-Setup.exe", "browser_download_url": "{{Downloads}}PinList-Setup.exe", "digest": "{{digest}}" },
             { "name": "PinList.zip", "browser_download_url": "{{Downloads}}PinList.zip" },
             { "name": "{{apkName}}", "browser_download_url": "{{apk}}" }
           ]
@@ -40,7 +42,7 @@ public class UpdatesTests : StoreTestBase
     }
 
     readonly Script _github = new();
-    static UpdateInfo Info(string version) => new(Version.Parse(version), ExeUrl: Repo + "releases/download/v" + version + "/PinList.exe");
+    static UpdateInfo Info(string version) => new(Version.Parse(version), SetupUrl: Repo + "releases/download/v" + version + "/PinList-Setup.exe");
     Updates Make(string current = "2.2.0.0") => new(_github.Latest, Version.Parse(current));
 
     // ================= Reading GitHub's answer =================
@@ -64,11 +66,21 @@ public class UpdatesTests : StoreTestBase
     {
         var info = Updates.Parse(Release())!;
         Assert.Equal(new Version(2, 3, 0), info.Version);
-        Assert.Equal(Downloads + "PinList.exe", info.ExeUrl);
+        Assert.Equal(Downloads + "PinList-Setup.exe", info.SetupUrl);
         Assert.Equal(Downloads + "PinList.zip", info.MacUrl);
         Assert.Equal(Downloads + "PinList.apk", info.ApkUrl);
         Assert.Null(info.Notes); // no release notes
     }
+
+    [Theory]
+    [InlineData("sha256:" + Sha, Sha)]
+    [InlineData("SHA256:" + Sha, Sha)]
+    [InlineData("sha256:123", null)] // too short
+    [InlineData("sha256:zz3faee9f11b3828be84cc8898af82a4e7406a3dcef30198ada526d2e62ab9a1", null)] // not hexadecimal
+    [InlineData("sha512:" + Sha, null)]
+    [InlineData("", null)]
+    public void The_installer_s_checksum_is_read(string digest, string? sha) =>
+        Assert.Equal(sha, Updates.Parse(Release(digest: digest))!.SetupSha256);
 
     [Fact]
     public void Files_with_other_names_are_not_downloads()
@@ -89,7 +101,7 @@ public class UpdatesTests : StoreTestBase
     {
         var info = Updates.Parse(Release(apk: "https://example.com/PinList.apk"))!;
         Assert.Null(info.ApkUrl);
-        Assert.NotNull(info.ExeUrl);
+        Assert.NotNull(info.SetupUrl);
     }
 
     [Theory]
@@ -98,7 +110,7 @@ public class UpdatesTests : StoreTestBase
     public void A_release_without_files_has_no_downloads(string json)
     {
         var info = Updates.Parse(json)!;
-        Assert.Null(info.ExeUrl);
+        Assert.Null(info.SetupUrl);
         Assert.Null(info.MacUrl);
         Assert.Null(info.ApkUrl);
     }
@@ -350,7 +362,7 @@ public class UpdatesTests : StoreTestBase
         await updates.CheckNow();
 
         Assert.Equal(new Version(2, 3, 0), updates.Available!.Version);
-        Assert.Equal(Downloads + "PinList.exe", updates.Available.ExeUrl);
+        Assert.Equal(Downloads + "PinList-Setup.exe", updates.Available.SetupUrl);
         Assert.Single(http.Requests);
     }
 
@@ -361,11 +373,11 @@ public class UpdatesTests : StoreTestBase
             {
               "tag_name": "v2.3.0",
               "assets": [
-                { "name": "PinList.exe" },
-                { "name": "PinList.exe", "browser_download_url": "{{Downloads}}PinList.exe" }
+                { "name": "PinList-Setup.exe" },
+                { "name": "PinList-Setup.exe", "browser_download_url": "{{Downloads}}PinList-Setup.exe" }
               ]
             }
             """)!;
-        Assert.Equal(Downloads + "PinList.exe", info.ExeUrl);
+        Assert.Equal(Downloads + "PinList-Setup.exe", info.SetupUrl);
     }
 }

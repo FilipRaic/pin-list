@@ -96,6 +96,32 @@ public class AppTests : UiTest
         Assert.True(UiHost.WaitUntil(() => w.IsVisible));
     }
 
+    /// <summary>
+    /// Avalonia throws when the app ends before its message loop runs, and a second copy finds that out while it
+    /// starts. It crashed without a message every time (seen when a new version was started while the old one ran).
+    /// </summary>
+    [AvaloniaFact]
+    public void A_second_copy_quits_only_once_the_message_loop_runs()
+    {
+        App.QuitSecondCopy();
+        Assert.True(App.ShuttingDown);
+        Assert.Equal(0, UiHost.ShutdownRequests); // still starting
+        Pump();
+        Assert.Equal(1, UiHost.ShutdownRequests);
+        App.ShuttingDown = false;
+    }
+
+    [AvaloniaFact]
+    public void A_start_deletes_the_installer_of_the_last_update()
+    {
+        App.Stop();
+        Directory.CreateDirectory(UpdateInstaller.Folder);
+        File.WriteAllText(Path.Combine(UpdateInstaller.Folder, "PinList-Setup-2.3.0.exe"), "x");
+        Assert.True(App.Start());
+        Assert.False(Directory.Exists(UpdateInstaller.Folder));
+        Store.UseDirectory(Dir); // back to this test's folder
+    }
+
     [AvaloniaFact]
     public void Exit_and_signing_out_save_first()
     {

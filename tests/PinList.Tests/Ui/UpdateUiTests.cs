@@ -8,8 +8,8 @@ namespace PinList.Tests;
 /// <summary>The update check in the desktop app: the question, the notification and the tray menu.</summary>
 public class UpdateUiTests : UiTest
 {
-    /// <summary>The Windows download of the new version (Get it downloads it).</summary>
-    const string Exe = "https://github.com/FilipRaic/pin-list/releases/download/v2.3.0/PinList.exe";
+    /// <summary>The Windows installer of the new version (without a checksum here, so Get it opens it in the browser).</summary>
+    const string Setup = "https://github.com/FilipRaic/pin-list/releases/download/v2.3.0/PinList-Setup.exe";
     const string MacZip = "https://github.com/FilipRaic/pin-list/releases/download/v2.3.0/PinList.zip";
     readonly List<string> _opened = new();
     readonly Action<string> _realOpenUrl = App.OpenUrl;
@@ -60,14 +60,14 @@ public class UpdateUiTests : UiTest
     public void A_new_version_shows_a_dialog_once_and_Get_it_opens_its_page()
     {
         Store.Data.Settings.CheckForUpdates = true;
-        _latest = new UpdateInfo(new Version(2, 3, 0), ExeUrl: Exe, Notes: "### Added\n- Something new");
+        _latest = new UpdateInfo(new Version(2, 3, 0), SetupUrl: Setup, Notes: "### Added\n- Something new");
         Dialogs.UpdateAnswer = true; // Get it
         var updates = UseUpdates();
         Pump();
 
         Assert.Equal(new[] { "update: 2.3.0" }, Dialogs.Shown);
         Assert.Empty(Tray.Notifications); // the dialog instead of a notification
-        Assert.Equal(new[] { Exe }, _opened);
+        Assert.Equal(new[] { Setup }, _opened);
 
         // found again (the next day): not shown again
         _ = updates.CheckNow();
@@ -81,7 +81,7 @@ public class UpdateUiTests : UiTest
         Store.Data.Settings.CheckForUpdates = true;
         bool online = false;
         var updates = new Updates(_ => online
-            ? Task.FromResult<UpdateInfo?>(new UpdateInfo(new Version(2, 3, 0), ExeUrl: Exe))
+            ? Task.FromResult<UpdateInfo?>(new UpdateInfo(new Version(2, 3, 0), SetupUrl: Setup))
             : throw new HttpRequestException("offline"), new Version(2, 2, 0));
         App.UseUpdates(updates); // started before the computer was online
         Pump();
@@ -103,7 +103,7 @@ public class UpdateUiTests : UiTest
     public async Task Later_closes_the_dialog_without_opening_the_page()
     {
         UseUpdates();
-        await App.ShowUpdate(new UpdateInfo(new Version(2, 3, 0), ExeUrl: Exe));
+        await App.ShowUpdate(new UpdateInfo(new Version(2, 3, 0), SetupUrl: Setup));
         Assert.Equal(new[] { "update: 2.3.0" }, Dialogs.Shown);
         Assert.Empty(_opened);
     }
@@ -121,7 +121,7 @@ public class UpdateUiTests : UiTest
         Assert.Equal("Settings", Avalonia.Automation.AutomationProperties.GetName(nav));
         Assert.DoesNotContain(FindAll<Button>(main.Settings), b => b.Content as string == "Get it");
 
-        _latest = new UpdateInfo(new Version(2, 3, 0), ExeUrl: Exe);
+        _latest = new UpdateInfo(new Version(2, 3, 0), SetupUrl: Setup);
         updates.Enabled = true;
         Assert.True(UiHost.WaitUntil(() => dot.IsVisible));
         Assert.Equal("Settings, PinList 2.3.0 is out", Avalonia.Automation.AutomationProperties.GetName(nav));
@@ -129,7 +129,7 @@ public class UpdateUiTests : UiTest
 
         Assert.True(UiHost.WaitUntil(() => FindAll<Button>(main.Settings).Any(b => b.Content as string == "Get it")));
         Click(FindAll<Button>(main.Settings).First(b => b.Content as string == "Get it"));
-        Assert.Equal(new[] { Exe }, _opened);
+        Assert.Equal(new[] { Setup }, _opened);
 
         updates.Enabled = false; // no check, no dot
         Assert.False(dot.IsVisible);
@@ -140,7 +140,7 @@ public class UpdateUiTests : UiTest
     public void The_tray_menu_offers_the_new_version_first()
     {
         Store.Data.Settings.CheckForUpdates = true;
-        _latest = new UpdateInfo(new Version(2, 3, 0), ExeUrl: Exe);
+        _latest = new UpdateInfo(new Version(2, 3, 0), SetupUrl: Setup);
         UseUpdates();
         Pump();
 
@@ -148,7 +148,7 @@ public class UpdateUiTests : UiTest
         Assert.Equal("Get PinList 2.3.0", Headers(menu)[0]);
         Assert.IsType<Separator>(menu.Items[1]);
         ChooseFromMenu(menu, "Get PinList 2.3.0");
-        Assert.Equal(new[] { Exe }, _opened);
+        Assert.Equal(new[] { Setup }, _opened);
 
         // the macOS menu bar menu too
         Assert.Equal(new[] { "Get PinList 2.3.0", "-", "All lists" }, Tray.Menu.Take(3).Select(e => e.Text));
@@ -174,6 +174,119 @@ public class UpdateUiTests : UiTest
         Assert.DoesNotContain("Get PinList", string.Join(",", Headers(App.ShowTrayMenu())));
     }
 
+    // ================= Installing it (Windows) =================
+
+    static readonly UpdateInfo Installable = new(new Version(2, 3, 0), SetupUrl: Setup, SetupSha256: new string('a', 64));
+
+    /// <summary>Runs with a scripted installer: what was started is recorded, nothing is downloaded or run.</summary>
+    void WithInstaller(bool installed, Func<Task<string>> download, Action<List<string>> test, Exception? startError = null)
+    {
+        var (realDownload, realRun, realInstalled) = (UpdateInstaller.Download, UpdateInstaller.Run, UpdateInstaller.Installed);
+        var started = new List<string>();
+        UpdateInstaller.Installed = () => installed;
+        UpdateInstaller.Download = (update, _, _) =>
+        {
+            Assert.Same(Installable, update);
+            return download();
+        };
+        UpdateInstaller.Run = (path, arguments) =>
+        {
+            if (startError != null) throw startError;
+            started.Add($"{path} {arguments}".TrimEnd());
+        };
+        Store.Data.Settings.CheckForUpdates = true;
+        _latest = Installable;
+        UseUpdates();
+        Pump();
+        Dialogs.Shown.Clear();
+        try { test(started); }
+        finally
+        {
+            (UpdateInstaller.Download, UpdateInstaller.Run, UpdateInstaller.Installed) = (realDownload, realRun, realInstalled);
+            App.ShuttingDown = false;
+        }
+    }
+
+    [AvaloniaFact]
+    public void Get_it_installs_over_an_installed_PinList_which_closes() =>
+        WithInstaller(true, () => Task.FromResult("setup.exe"), started =>
+        {
+            App.GetUpdate();
+            Assert.True(UiHost.WaitUntil(() => UiHost.ShutdownRequests == 1));
+            Assert.Equal(new[] { "download: 2.3.0, then restart" }, Dialogs.Shown);
+            Assert.Equal(new[] { "setup.exe /SILENT /SUPPRESSMSGBOXES /NORESTART /START=1" }, started);
+            Assert.Empty(_opened); // not in the browser
+        });
+
+    [AvaloniaFact]
+    public void Get_it_opens_Setup_for_a_copy_that_isn_t_installed() =>
+        WithInstaller(false, () => Task.FromResult("setup.exe"), started =>
+        {
+            App.GetUpdate();
+            Assert.True(UiHost.WaitUntil(() => started.Count == 1));
+            Assert.Equal(new[] { "download: 2.3.0" }, Dialogs.Shown);
+            Assert.Equal(new[] { "setup.exe" }, started); // the user chooses the folder
+            Pump();
+            Assert.Equal(0, UiHost.ShutdownRequests); // Setup closes PinList when it installs, not before
+        });
+
+    [AvaloniaFact]
+    public void A_cancelled_download_starts_nothing() =>
+        WithInstaller(true, () => throw new InvalidOperationException("not downloaded"), started =>
+        {
+            Dialogs.CancelDownload = true;
+            App.GetUpdate();
+            Pump();
+            Assert.Empty(started);
+            Assert.Single(Dialogs.Shown); // no error
+            Assert.Equal(0, UiHost.ShutdownRequests);
+        });
+
+    [AvaloniaTheory]
+    [InlineData(0, false)] // Close
+    [InlineData(1, true)]  // Open website
+    public void A_failed_download_says_so_and_offers_the_website(int answer, bool opens) =>
+        WithInstaller(true, () => throw new HttpRequestException("offline"), started =>
+        {
+            Dialogs.ChooseAnswer = _ => answer;
+            App.GetUpdate();
+            Assert.True(UiHost.WaitUntil(() => Dialogs.Shown.Count == 2));
+            Assert.Equal("PinList couldn't update: The new version couldn't be downloaded or started. " +
+                         "Your PinList still works as before. You can also get the new version from the website.", Dialogs.Shown[1]);
+            Pump();
+            Assert.Equal(opens ? new[] { Updates.DownloadsPage } : Array.Empty<string>(), _opened);
+            Assert.Empty(started);
+            Assert.Equal(0, UiHost.ShutdownRequests);
+        });
+
+    [AvaloniaFact]
+    public void PinList_keeps_running_when_Setup_can_t_start() =>
+        WithInstaller(true, () => Task.FromResult("setup.exe"), _ =>
+        {
+            App.GetUpdate();
+            Assert.True(UiHost.WaitUntil(() => Dialogs.Shown.Count == 2));
+            Assert.StartsWith("PinList couldn't update", Dialogs.Shown[1]);
+            Assert.Equal(0, UiHost.ShutdownRequests);
+        }, new System.ComponentModel.Win32Exception(5));
+
+    [AvaloniaFact]
+    public void Get_it_twice_downloads_once()
+    {
+        var hold = new TaskCompletionSource<string>();
+        int downloads = 0;
+        WithInstaller(false, () => { downloads++; return hold.Task; }, started =>
+        {
+            App.GetUpdate();
+            App.GetUpdate(); // from the tray menu, while the first one still downloads
+            Pump();
+            Assert.Equal(1, downloads);
+            hold.SetResult("setup.exe");
+            Assert.True(UiHost.WaitUntil(() => started.Count == 1));
+            App.GetUpdate(); // afterwards it works again
+            Assert.True(UiHost.WaitUntil(() => started.Count == 2));
+        });
+    }
+
     [AvaloniaFact]
     public void A_Mac_downloads_the_zip()
     {
@@ -182,7 +295,7 @@ public class UpdateUiTests : UiTest
         try
         {
             Store.Data.Settings.CheckForUpdates = true;
-            _latest = new UpdateInfo(new Version(2, 3, 0), ExeUrl: Exe, MacZip);
+            _latest = new UpdateInfo(new Version(2, 3, 0), SetupUrl: Setup, MacZip, SetupSha256: new string('a', 64));
             UseUpdates();
             Pump();
             App.GetUpdate();
@@ -222,7 +335,7 @@ public class UpdateUiTests : UiTest
     public async Task Release_notes_show_the_new_version_and_Get_it_downloads_it()
     {
         Store.Data.Settings.CheckForUpdates = true;
-        _latest = new UpdateInfo(new Version(2, 3, 0), ExeUrl: Exe, Notes: "### Added\n- Thing");
+        _latest = new UpdateInfo(new Version(2, 3, 0), SetupUrl: Setup, Notes: "### Added\n- Thing");
         UseUpdates();
         Assert.True(UiHost.WaitUntil(() => Dialogs.Shown.Count == 1)); // announced once when found
         Dialogs.UpdateAnswer = true;
@@ -230,7 +343,7 @@ public class UpdateUiTests : UiTest
         new DesktopSettingsHost(App).ShowReleaseNotes(); // the button in Settings
         Assert.True(UiHost.WaitUntil(() => _opened.Count == 1));
         Assert.Equal(new[] { "update: 2.3.0", "update: 2.3.0" }, Dialogs.Shown);
-        Assert.Equal(new[] { Exe }, _opened);
+        Assert.Equal(new[] { Setup }, _opened);
     }
 
     [AvaloniaFact]

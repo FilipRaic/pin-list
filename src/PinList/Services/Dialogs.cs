@@ -35,6 +35,14 @@ public interface IDialogs
     /// its token. Returns what the sign-in returned.
     /// </summary>
     Task<bool> WaitForSignIn(Window? owner, Func<System.Threading.CancellationToken, Task<bool>> signIn);
+
+    /// <summary>
+    /// "Downloading PinList x.y.z" with a progress bar and Cancel while <paramref name="download"/> runs. Returns
+    /// the path of the file, or null if cancelled. A failed download throws.
+    /// </summary>
+    /// <param name="restarts">PinList closes and starts again when it's done (otherwise Setup opens).</param>
+    Task<string?> WaitForDownload(Window? owner, Version version, bool restarts,
+                                  Func<IProgress<double>, System.Threading.CancellationToken, Task<string>> download);
 }
 
 /// <summary>The real dialogs.</summary>
@@ -54,6 +62,10 @@ public sealed class AppDialogs : IDialogs
 
     public Task<bool> WaitForSignIn(Window? owner, Func<System.Threading.CancellationToken, Task<bool>> signIn) =>
         SignInDialog.Run(owner, signIn);
+
+    public Task<string?> WaitForDownload(Window? owner, Version version, bool restarts,
+                                         Func<IProgress<double>, System.Threading.CancellationToken, Task<string>> download) =>
+        DownloadDialog.Run(owner, version, restarts, download);
 
     static readonly FilePickerFileType Json = new("PinList data") { Patterns = new[] { "*.json" } };
 

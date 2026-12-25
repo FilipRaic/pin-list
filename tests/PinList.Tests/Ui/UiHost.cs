@@ -63,6 +63,7 @@ public static class UiHost
         App.CreateUpdates = () => NoUpdates();
         App.ManageAutostart = true;
         Autostart.RunKey = TestRunKey;
+        UpdateInstaller.Folder = Path.Combine(DataDir, "setup"); // not the real one, where a real update may be
         if (!_hooked)
         {
             _hooked = true;

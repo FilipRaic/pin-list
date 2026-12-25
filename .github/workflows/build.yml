@@ -55,13 +55,23 @@ jobs:
           -p:CollectCoverage=true -p:ExcludeByFile=**/obj/**%2c**/*.axaml
           -p:Threshold=99%2c90 -p:ThresholdType=line%2cbranch -p:ThresholdStat=total
 
-      # Same publish as the release (single-file exe), so a broken Windows release build shows up before tagging
-      - name: Publish PinList.exe
+      # Builds the installer with the same script as the release, so a broken one shows up before tagging
+      - name: Build PinList-Setup.exe
         shell: pwsh
+        run: scripts/package-windows.ps1 -Out "$env:RUNNER_TEMP/windows"
+
+      # Installs PinList into a folder with a space in its name and uninstalls it again. PinList isn't started.
+      - name: Install and uninstall
+        shell: pwsh
+        timeout-minutes: 5
         run: |
-          dotnet publish src/PinList/PinList.csproj -c Release -f net11.0-windows10.0.19041.0 -r win-x64 --self-contained false `
-            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o "$env:RUNNER_TEMP/windows"
-          if (-not (Test-Path "$env:RUNNER_TEMP/windows/PinList.exe")) { throw "PinList.exe was not built" }
+          $folder = "$env:RUNNER_TEMP/PinList installed"
+          $silent = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"
+          $setup = Start-Process "$env:RUNNER_TEMP/windows/PinList-Setup.exe" ($silent + "/DIR=`"$folder`"") -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "The installer failed with exit code $($setup.ExitCode)" }
+          if (-not (Test-Path "$folder/PinList.exe")) { throw "PinList.exe was not installed" }
+          Start-Process "$folder/unins000.exe" $silent -Wait
+          if (Test-Path "$folder/PinList.exe") { throw "PinList.exe was not uninstalled" }
 
   # Builds PinList.app with the same script as the release, so a broken Mac build shows up before tagging.
   # PinList.Core has no UI, so its tests run here too: they must pass on every platform the apps run on.
