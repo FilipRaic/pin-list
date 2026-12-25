@@ -489,6 +489,10 @@ main.home {
     margin: 0;
 }
 
+.platform p:not(.file) + p {
+    margin-top: 10px;
+}
+
 .platform .file {
     margin: 4px 0 10px;
     color: var(--accent);
