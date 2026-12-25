@@ -89,7 +89,7 @@ public partial class App : Application
     [ExcludeFromCodeCoverage(Justification = "Opens the browser.")]
     static void OpenInBrowser(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
 
-    static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    internal static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 
     [ExcludeFromCodeCoverage(Justification = "Talks to Google with this build's client id; tests use fakes.")]
     static SyncService CreateRealSync()
@@ -136,11 +136,7 @@ public partial class App : Application
             // copy: macOS tells the running one instead
             if (TryGetFeature(typeof(IActivatableLifetime)) is IActivatableLifetime activatable)
                 activatable.Activated += (_, e) => { if (e.Kind == ActivationKind.Reopen) OnReopen(); };
-            if (!Start())
-            {
-                ShuttingDown = true;
-                ShutdownApp(this);
-            }
+            if (!Start()) QuitSecondCopy();
         }
         base.OnFrameworkInitializationCompleted();
     }
@@ -200,6 +196,7 @@ public partial class App : Application
             Store.SaveNow();
         }
         if (ManageAutostart) Autostart.RefreshPath();
+        UpdateInstaller.CleanUp();
 
         Actions.BoardAdded += OpenBoard;
         Actions.BoardDeleted += OnBoardDeleted;
@@ -226,6 +223,16 @@ public partial class App : Application
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 #endif
         return true;
+    }
+
+    /// <summary>
+    /// Ends this copy, because another PinList already runs. It waits for the message loop: this is called while
+    /// PinList starts, and Avalonia crashes ("the Dispatcher shut down") when the app ends before that loop runs.
+    /// </summary>
+    internal void QuitSecondCopy()
+    {
+        ShuttingDown = true;
+        Dispatcher.UIThread.Post(() => ShutdownApp(this));
     }
 
     /// <summary>Saves and releases everything (on exit).</summary>
@@ -425,13 +432,47 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Downloads the new version for this computer in the browser (PinList.exe or, on a Mac, PinList.zip). Without
-    /// that file in the release, or without a new version, it opens the Download section of PinList's website.
+    /// Windows: downloads the new version's installer, checks it and runs it (see <see cref="InstallUpdate"/>).
+    /// A Mac downloads PinList.zip in the browser, and so does Windows with an installer that has no checksum.
+    /// Without the file in the release, or without a new version, it opens the Download section of PinList's website.
     /// </summary>
     internal void GetUpdate()
     {
         var update = _updates?.Available;
-        OpenUrl((OsText.IsMac ? update?.MacUrl : update?.ExeUrl) ?? Updates.DownloadsPage);
+        if (!OsText.IsMac && update is { SetupUrl: not null, SetupSha256: not null }) _ = InstallUpdate(update);
+        else OpenUrl((OsText.IsMac ? update?.MacUrl : update?.SetupUrl) ?? Updates.DownloadsPage);
+    }
+
+    bool _installingUpdate;
+
+    /// <summary>
+    /// Downloads the installer and starts it. An installed PinList then closes, so its files can be replaced, and
+    /// the installer starts the new version. For a copy that was never installed the installer's wizard opens, and
+    /// PinList keeps running until the user clicks Install there (the installer closes it).
+    /// </summary>
+    async Task InstallUpdate(UpdateInfo update)
+    {
+        if (_installingUpdate) return; // Get it is in the tray menu, in Settings and in the release notes
+        _installingUpdate = true;
+        try
+        {
+            bool installed = UpdateInstaller.Installed();
+            var setup = await Dialogs.Current.WaitForDownload(null, update.Version, installed,
+                (progress, ct) => UpdateInstaller.Download(update, progress, ct));
+            if (setup == null) return; // cancelled
+            UpdateInstaller.Run(setup, UpdateInstaller.Arguments(installed));
+            if (installed) ExitApp();
+        }
+        catch (Exception ex) // offline, not the released file, blocked by an antivirus program, ...
+        {
+            Store.Log("Update: " + ex.Message);
+            if (await Dialogs.Current.Choose(null, "PinList couldn't update",
+                    "The new version couldn't be downloaded or started. Your PinList still works as before. " +
+                    "You can also get the new version from the website.", 1,
+                    ("Close", DialogButtonKind.Normal), ("Open website", DialogButtonKind.Accent)) == 1)
+                OpenUrl(Updates.DownloadsPage);
+        }
+        finally { _installingUpdate = false; }
     }
 
     /// <summary>Asked once (on the first start of a version with the update check), until it's answered.</summary>

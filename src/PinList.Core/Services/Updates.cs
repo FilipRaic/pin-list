@@ -11,12 +11,14 @@ namespace PinList;
 /// A newer PinList on GitHub: its version, the download of each app (null when the release doesn't have that file)
 /// and what's new in it.
 /// </summary>
-/// <param name="ExeUrl">PinList.exe, for Windows.</param>
+/// <param name="SetupUrl">PinList-Setup.exe, for Windows.</param>
 /// <param name="MacUrl">PinList.zip, for macOS.</param>
 /// <param name="ApkUrl">PinList.apk, for Android.</param>
 /// <param name="Notes">The release notes (Markdown, from CHANGELOG.md), null when the release has none.</param>
+/// <param name="SetupSha256">The checksum GitHub gives for PinList-Setup.exe (lowercase hex), null when it gives none.</param>
 public sealed record UpdateInfo(
-    Version Version, string? ExeUrl = null, string? MacUrl = null, string? ApkUrl = null, string? Notes = null);
+    Version Version, string? SetupUrl = null, string? MacUrl = null, string? ApkUrl = null, string? Notes = null,
+    string? SetupSha256 = null);
 
 /// <summary>
 /// Looks for a newer PinList about once a day, while the user has said yes to that (Settings.CheckForUpdates).
@@ -29,6 +31,7 @@ public sealed class Updates
     public const string DownloadsPage = "https://filipraic.github.io/pin-list/#download";
     const string LatestReleaseApi = "https://api.github.com/repos/FilipRaic/pin-list/releases/latest";
     const string RepoPrefix = "https://github.com/FilipRaic/pin-list/";
+    const string SetupName = "PinList-Setup.exe";
 
     /// <summary>How often PinList looks again while it keeps running.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromHours(24);
@@ -166,8 +169,18 @@ public sealed class Updates
             .FirstOrDefault(u => u != null && u.StartsWith(RepoPrefix, StringComparison.Ordinal));
 
         var notes = Text(r["body"])?.Trim();
-        return new UpdateInfo(version, Download("PinList.exe"), Download("PinList.zip"), Download("PinList.apk"),
-            string.IsNullOrEmpty(notes) ? null : notes);
+        return new UpdateInfo(version, Download(SetupName), Download("PinList.zip"), Download("PinList.apk"),
+            string.IsNullOrEmpty(notes) ? null : notes,
+            Sha256(assets.Where(a => Text(a["name"]) == SetupName).Select(a => Text(a["digest"])).FirstOrDefault()));
+    }
+
+    /// <summary>GitHub's checksum of a file ("sha256:" and 64 hex digits) as lowercase hex; null for anything else.</summary>
+    static string? Sha256(string? digest)
+    {
+        const string prefix = "sha256:";
+        if (digest?.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) != true) return null;
+        var hex = digest[prefix.Length..];
+        return hex.Length == 64 && hex.All(char.IsAsciiHexDigit) ? hex.ToLowerInvariant() : null;
     }
 
     /// <summary>"v2.2.0" or "2.2.0" as a version; null for anything else.</summary>

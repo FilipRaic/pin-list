@@ -33,7 +33,7 @@ To-do lists pinned to your **Windows** or **macOS** desktop, and in your pocket 
 
 | | |
 |---|---|
-| **Windows** | Windows 10 or 11 (x64) and the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) (free, from Microsoft). If it's missing, Windows offers a download link the first time you start PinList. |
+| **Windows** | Windows 10 (version 1809 or newer) or 11, x64. Nothing else to install. |
 | **macOS** | macOS 12 Monterey or newer, on a Mac with Apple Silicon (M1 or newer). Nothing else to install. |
 | **Android** | Android 8.0 or newer. |
 
@@ -41,14 +41,19 @@ To-do lists pinned to your **Windows** or **macOS** desktop, and in your pocket 
 
 Get the files from the [website](https://filipraic.github.io/pin-list/#download) or the [Releases](../../releases/latest) page. Each one has a `.sha256` file next to it, to check that the download wasn't changed.
 
-### Windows: `PinList.exe`
+### Windows: `PinList-Setup.exe`
 
-PinList is a single exe. Put it anywhere (for example `%LOCALAPPDATA%\Programs\PinList`) and run it. On first start it opens the PinList window and adds itself to *Start with Windows* (you can turn that off in **Settings**). Starting it again while it's running brings the widgets to the front.
+1. Run the installer and choose the folder (`%LOCALAPPDATA%\Programs\PinList` unless you change it). It installs PinList for your Windows user, so it needs no administrator, and the folder has to be one you can write to.
+2. PinList starts at the end and is in the Start menu. On first start it opens the PinList window and adds itself to *Start with Windows* (you can turn that off in **Settings**). Starting it again while it's running brings the widgets to the front.
 
-> The exe isn't code-signed, so Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway**, or build it yourself from source.
+> The installer isn't code-signed, so Windows SmartScreen may show *"Windows protected your PC"*. Click **More info → Run anyway**, or build it yourself from source.
+
+**Coming from version 2.12.1 or older?** Those were a single `PinList.exe`. Run the installer once: it closes the old PinList, and your lists and settings stay. You can delete the old `PinList.exe` afterwards.
+
+**To uninstall PinList**, use **Settings → Apps → Installed apps** in Windows. Your lists stay in `%APPDATA%\PinList` in case you install it again. Delete that folder to remove them too.
 
 ```powershell
-Get-FileHash .\PinList.exe -Algorithm SHA256   # compare with PinList.exe.sha256
+Get-FileHash .\PinList-Setup.exe -Algorithm SHA256   # compare with PinList-Setup.exe.sha256
 ```
 
 ### macOS: `PinList.zip`
@@ -88,7 +93,9 @@ Updates install over the old version and keep your lists.
 On first start PinList asks whether it may check for updates. If you say yes, it asks GitHub about once a day for the number and the release notes of the latest release (nothing about you or your lists is sent, see the [privacy policy](https://filipraic.github.io/pin-list/privacy)). When a new version is out:
 
 - **Everywhere:** PinList shows what's new in it once, with **Get it** and **Later**, and **Settings** gets a dot until you update. On Windows and macOS this window opens in front, but like any other window it can go behind the app you switch to.
-- **Windows and macOS:** the tray / menu bar menu gets **Get PinList x.y.z** at the top, and **Settings → Check for updates** a **Get it** button. **Get it** downloads the new `PinList.exe` (Windows) or `PinList.zip` (Mac) in your browser. Replace the old one with it.
+- **Windows and macOS:** the tray / menu bar menu gets **Get PinList x.y.z** at the top, and **Settings → Check for updates** a **Get it** button.
+- **Windows:** **Get it** updates PinList. It downloads the new installer, checks that it's the released file (its SHA-256 checksum), closes PinList, installs the new version in the same folder and starts it. You can cancel the download. If the download fails or the installer can't start, PinList says so and keeps running as before.
+- **macOS:** **Get it** downloads the new `PinList.zip` in your browser. Replace the old app with it.
 - **Android:** **Settings** gets **Get PinList x.y.z** at the top. **Get it** downloads the new `PinList.apk` in your browser. Open it to install it over the old version.
 
 If a release doesn't have the file for your device, **Get it** opens the [Download](https://filipraic.github.io/pin-list/#download) section of the website instead.
@@ -213,16 +220,16 @@ On a Mac, use **⌘** (Cmd) where the table says Ctrl (⌘Z, ⌘C, ⌘F), **Retu
 
 `data.json` is written 300 ms after every change, using a temp file + replace, so a crash or power cut can't corrupt it. If the file is ever damaged, the latest backup is loaded automatically. If another program holds the file when PinList starts (a backup or antivirus program), PinList tries again for two seconds, then says so and saves nothing in that run, so the file stays as it is. The format is the same on every platform and is described on the [data format page](https://filipraic.github.io/pin-list/data-format).
 
-On Windows, reminders tell Windows the name and icon of PinList's notifications under `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\PinList`, and the icon is copied to `notification-icon.png` in the data folder. Nothing else is written outside the data folder except the **Start with Windows** entry.
+On Windows, reminders tell Windows the name and icon of PinList's notifications under `HKEY_CURRENT_USER\Software\Classes\AppUserModelId\PinList`, and the icon is copied to `notification-icon.png` in the data folder. Apart from the installed app itself, nothing else is written outside the data folder except the **Start with Windows** entry and, while PinList updates, the downloaded installer in `%TEMP%\PinList-Setup` (deleted when PinList starts again). Uninstalling removes the registry entries.
 
 To move your lists to another device, use **Export** and **Import**.
 
 ## Building from source
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), exactly the version in [`global.json`](global.json) (11.0.100). The file pins it, so your builds, the CI and the releases all use the same SDK. A build with any other SDK version stops and names the one it needs:
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0), exactly the version in [`global.json`](global.json) (11.0.101). The file pins it, so your builds, the CI and the releases all use the same SDK. A build with any other SDK version stops and names the one it needs:
 
 ```powershell
-winget install Microsoft.DotNet.SDK.11 --version 11.0.100
+winget install Microsoft.DotNet.SDK.11 --version 11.0.101
 ```
 
 Dependabot opens a pull request when a newer SDK comes out. It changes `global.json` and the CI follows it, so install the new version locally after merging it.
@@ -238,12 +245,13 @@ scripts\publish.bat
 | Script | What it does |
 |---|---|
 | `scripts\run.bat` | Runs the Windows app in Debug mode (`dotnet run`) while you're developing |
-| `scripts\publish.bat` | Empties `publish\`, builds a Release exe into `publish\PinList.exe` and starts it |
+| `scripts\publish.bat` | Empties `publish\`, builds a Release version into `publish\PinList.exe` (with its libraries next to it) and starts it. With [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed (`winget install JRSoftware.InnoSetup`) it also builds the installer, `publish\PinList-Setup.exe` |
+| `scripts\package-windows.ps1` | Builds the installer, `PinList-Setup.exe`, into the folder given with `-Out`. The release, the CI and `publish.bat` use it. Needs Inno Setup 6. The installer itself is described in `scripts\PinList.iss` |
 | `scripts\publish-android.bat` | Builds the Android APK signed with the release key into `publish\android\PinList.apk`. Asks for the keystore password (hidden, never saved). Optional argument: the keystore path (default `pinlist.keystore` in the repo folder) |
 | `scripts\publish-mac.bat` | On Windows: builds `PinList.app` for Apple Silicon into `publish\mac\PinList.zip`, like `package-mac.sh` but without the signature (that needs a Mac). After unzipping on the Mac, run `codesign --force --deep --sign - PinList.app && xattr -cr PinList.app` once |
 | `scripts/package-mac.sh` | On a Mac: builds `PinList.app` and zips it (`bash scripts/package-mac.sh 2.2.0`) |
 
-Both `.bat` scripts close a running PinList first, because only one instance can run at a time. Debug and Release builds share the same data.
+`run.bat` and `publish.bat` close a running PinList first, because only one instance can run at a time. Debug and Release builds share the same data.
 
 `Directory.Build.props` keeps build folders small: native debug symbols are never copied, and a build without `-r` only gets the native libraries for its own system (Windows or macOS). A desktop build folder is about 90 MB.
 
@@ -280,14 +288,14 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`):
 1. Update `<Version>` in [`Version.props`](Version.props). It is the one version for every app (Android's version code follows from it). Add a `## [x.y.z] - date` section to [CHANGELOG.md](CHANGELOG.md), which becomes the release notes.
 2. Commit, tag the commit with the same version and push both (they can go together):
    ```powershell
-   git tag v2.12.1
-   git push origin master v2.12.1
+   git tag v2.13.0
+   git push origin master v2.13.0
    ```
-3. The release workflow checks that the tag is on `master`, matches `Version.props` and has a CHANGELOG section. Then it **waits for the Build workflow of that commit** (tests, coverage, all three apps) and stops if it failed, so nothing is published from a broken commit. After that it builds `PinList.exe`, `PinList.zip` and `PinList.apk` and creates a GitHub release with all three, their `.sha256` checksums and the version's CHANGELOG section as release notes.
+3. The release workflow checks that the tag is on `master`, matches `Version.props` and has a CHANGELOG section. Then it **waits for the Build workflow of that commit** (tests, coverage, all three apps) and stops if it failed, so nothing is published from a broken commit. After that it builds `PinList-Setup.exe`, `PinList.zip` and `PinList.apk` and creates a GitHub release with all three, their `.sha256` checksums and the version's CHANGELOG section as release notes. Keep the name `PinList-Setup.exe`: installed copies look for exactly that file to update, and compare it with the checksum GitHub gives for it.
 4. If the Build failed: when it failed by chance, re-run it, then **Re-run failed jobs** on the release (the tag stays). When it needs a fix, commit the fix and move the tag to it:
    ```powershell
-   git tag -f v2.12.1
-   git push -f origin v2.12.1
+   git tag -f v2.13.0
+   git push -f origin v2.13.0
    ```
 
 **The Android signing key.** Phones only install an update that is signed with the same key as the installed app, so every release uses one key, kept in the repository secrets. Create it once, and keep the file and password safe, because a lost key means users must uninstall to update:
@@ -303,7 +311,7 @@ keytool -genkeypair -v -keystore pinlist-release.keystore -alias pinlist -keyalg
 
 **The website in Google search.** The site is a GitHub Pages project site, so it is set up in [Google Search Console](https://search.google.com/search-console) as a *URL prefix* property for `https://filipraic.github.io/pin-list/` (a *Domain* property needs DNS access to `github.io`). Verify it with the *HTML tag* method: add Google's `<meta name="google-site-verification" ...>` tag to the `<head>` of `docs/index.html` and push. Then submit `sitemap.xml` under **Sitemaps**. When a page is added to `docs/`, add it to `docs/sitemap.xml` and give it a `<link rel="canonical">` and the `og:` tags like the other pages. A `robots.txt` in `docs/` would have no effect, because search engines only read it at the root of `filipraic.github.io`.
 
-Every push and pull request to `master` is also built (warnings count as errors) and tested by `.github/workflows/build.yml`, which also builds the Windows exe, the Mac app and the Android APK the same way the release does. Commits that only change `docs/`, Markdown files (except `CHANGELOG.md`) or the license skip it, and a new push to a pull request stops the run for its old commit. It can also be started by hand under **Actions → Build → Run workflow**, for example for a tagged commit that wasn't the last one of its push. The release workflow can only read the repository, except its last job, which creates the release. The one action in it that isn't GitHub's own is used at an exact commit. Dependabot opens pull requests when the GitHub Actions, Avalonia, the test packages or the .NET SDK in `global.json` have updates (all action updates together in one, and all Avalonia packages of every project together in one). With a new SDK, also check `dotnet workload search version` and move `ANDROID_WORKLOAD_VERSION` in both workflows when the SDK's feature band changes (11.0.1xx to 11.0.2xx). Dependabot can't update the Android project, so when it moves Avalonia, change `Avalonia.Android` in `src/PinList.Android/PinList.Android.csproj` to the same version by hand.
+Every push and pull request to `master` is also built (warnings count as errors) and tested by `.github/workflows/build.yml`, which also builds the Windows installer (and installs and uninstalls it once), the Mac app and the Android APK the same way the release does. Commits that only change `docs/`, Markdown files (except `CHANGELOG.md`) or the license skip it, and a new push to a pull request stops the run for its old commit. It can also be started by hand under **Actions → Build → Run workflow**, for example for a tagged commit that wasn't the last one of its push. The release workflow can only read the repository, except its last job, which creates the release. The one action in it that isn't GitHub's own is used at an exact commit. Dependabot opens pull requests when the GitHub Actions, Avalonia, the test packages or the .NET SDK in `global.json` have updates (all action updates together in one, and all Avalonia packages of every project together in one). With a new SDK, also check `dotnet workload search version` and move `ANDROID_WORKLOAD_VERSION` in both workflows when the SDK's feature band changes (11.0.1xx to 11.0.2xx). Dependabot can't update the Android project, so when it moves Avalonia, change `Avalonia.Android` in `src/PinList.Android/PinList.Android.csproj` to the same version by hand.
 
 ## Project structure
 
@@ -315,7 +323,8 @@ pin-list/
 │                           theme.js (the light / dark switch, dark by default),
 │                           plus the social preview image (social-preview.html is its source)
 │                           and sitemap.xml (the pages for search engines)
-├─ scripts/                 run.bat, publish.bat, publish-android.bat, publish-mac.bat (+ .ps1), package-mac.sh
+├─ scripts/                 run.bat, publish.bat, publish-android.bat, publish-mac.bat (+ .ps1), package-mac.sh,
+│                           package-windows.ps1 and PinList.iss (the Windows installer)
 ├─ Version.props            the version of every app
 ├─ global.json              the exact .NET SDK for every build (local, CI and releases)
 ├─ Directory.Build.props    keeps build output small (see Building from source)
@@ -324,6 +333,7 @@ pin-list/
 │  ├─ Services/             Actions (every change + undo), Store (data.json, backups, export/import),
 │  │                        WidgetActions (what an Android home screen widget changes),
 │  │                        Reminders, Updates (the daily check for a new version on GitHub),
+│  │                        UpdateDownload (downloads the Windows installer and checks its checksum),
 │  │                        ReleaseNotes (reads a version's notes for the update popup),
 │  │                        BoardOrder (the synced order of the lists), WallClockConverter (times in data.json),
 │  │                        Feedback (the address of the feedback form), CountText ("1 item", "3 items")
@@ -339,9 +349,11 @@ pin-list/
 │  ├─ App.axaml(.cs)        startup, single instance, tray / menu bar icon, theme, reminders, export/import,
 │  │                        update notices
 │  ├─ Views/                BoardWindow (widget, split into core, keyboard, menus, drag & drop, sync),
-│  │                        ArchiveWindow, ConfirmDialog, SignInDialog, DateDialog, ReminderPopup
+│  │                        ArchiveWindow, ConfirmDialog, SignInDialog, DownloadDialog, DateDialog,
+│  │                        ReminderPopup
 │  ├─ Services/             Native (Win32) and MacNative (pinning), Displays (monitors), Autostart,
 │  │                        tray icons, SingleInstance, Dialogs, WindowsSettings,
+│  │                        UpdateInstaller (runs the Windows installer of a new version),
 │  │                        GoogleClient (the built-in Google sign-in client for sync), DesktopGoogleAuth,
 │  │                        TokenStores (DPAPI / Keychain)
 │  └─ macOS/                Info.plist (the Mac app bundle's settings) and icon-1024.png (the Mac app icon)
