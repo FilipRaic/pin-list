@@ -1,3 +1,4 @@
+using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using PinList.Sync;
 using PinList.Tests.Sync;
@@ -57,6 +58,48 @@ public partial class PhoneTests
     }
 
     [AvaloniaFact]
+    public void Settings_host_opens_the_privacy_policy_in_the_browser()
+    {
+        Show();
+        var real = PhoneView.OpenUrl;
+        var opened = new List<string>();
+        PhoneView.OpenUrl = (_, url) => { opened.Add(url); return Task.CompletedTask; };
+        try
+        {
+            SettingsHost().OpenPrivacyPolicy();
+            Assert.Equal(new[] { "https://filipraic.github.io/pin-list/privacy" }, opened);
+        }
+        finally { PhoneView.OpenUrl = real; }
+    }
+
+    [AvaloniaFact]
+    public void Settings_host_shows_the_licenses_in_a_sheet_and_only_draws_what_is_visible()
+    {
+        Show();
+        SettingsHost().ShowLicenses();
+        Pump();
+        Assert.Equal("Licenses", _view.SheetTitleText);
+        var texts = FindAll<TextBlock>(_view.SheetPanel!).Where(t => t.Classes.Contains("license")).ToList();
+        Assert.Contains(texts, t => t.Text == "Avalonia" && t.Classes.Contains("licensename"));
+        Assert.InRange(texts.Count, 3, 100); // thousands of paragraphs in all
+    }
+
+    [AvaloniaFact]
+    public void The_licenses_fill_the_sheet_while_it_slides_in_and_after()
+    {
+        Show();
+        PhoneView.MotionEnabled = true; // the sheet starts below the screen, where a list draws almost nothing
+        SettingsHost().ShowLicenses();
+        int Drawn() => FindAll<TextBlock>(_view.SheetPanel!).Count(t => t.Classes.Contains("license"));
+        var sheet = Named<Border>(_view, "Sheet");
+        Assert.NotNull(sheet.RenderTransform);
+        Assert.InRange(Drawn(), 8, 100);
+        Assert.True(UiHost.WaitUntil(() => sheet.RenderTransform == null));
+        Pump();
+        Assert.InRange(Drawn(), 8, 100);
+    }
+
+    [AvaloniaFact]
     public void Settings_host_send_feedback_opens_the_form_in_the_browser()
     {
         Show();
@@ -68,12 +111,12 @@ public partial class PhoneTests
         {
             host.SendFeedback(); // no update check: the app's own version
             var version = typeof(PhoneView).Assembly.GetName().Version!.ToString(3);
-            Assert.Equal($"https://filipraic.github.io/pin-list/feedback?v={version}&os=Android", opened[0]);
+            Assert.Equal($"https://filipraic.github.io/pin-list/feedback#v={version}&os=Android", opened[0]);
 
             _view.UpdateCheck = new Updates(_ => Task.FromResult<UpdateInfo?>(null), new Version(2, 2, 0));
             PhoneApp.SystemName = "Android 15 (Pixel 9)"; // set by the Android app
             host.SendFeedback();
-            Assert.Equal("https://filipraic.github.io/pin-list/feedback?v=2.2.0&os=Android%2015%20%28Pixel%209%29", opened[1]);
+            Assert.Equal("https://filipraic.github.io/pin-list/feedback#v=2.2.0&os=Android%2015%20%28Pixel%209%29", opened[1]);
         }
         finally
         {

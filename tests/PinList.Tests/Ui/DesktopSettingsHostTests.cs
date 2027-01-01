@@ -62,8 +62,25 @@ public class DesktopSettingsHostTests : UiTest
             host.SendFeedback();
             var url = Assert.Single(opened);
             // "Windows 10" or "Windows 11" with the build, not "Microsoft Windows 10.0"
-            Assert.StartsWith("https://filipraic.github.io/pin-list/feedback?v=2.4.0&os=Windows%201", url);
+            Assert.StartsWith("https://filipraic.github.io/pin-list/feedback#v=2.4.0&os=Windows%201", url);
             Assert.Contains("%28build%20", url);
+        }
+        finally { App.OpenUrl = realOpen; }
+    }
+
+    [AvaloniaFact]
+    public void Privacy_policy_opens_the_page_and_licenses_open_their_dialog()
+    {
+        var host = Host();
+        var realOpen = App.OpenUrl;
+        var opened = new List<string>();
+        App.OpenUrl = opened.Add;
+        try
+        {
+            host.OpenPrivacyPolicy();
+            Assert.Equal(new[] { "https://filipraic.github.io/pin-list/privacy" }, opened);
+            host.ShowLicenses();
+            Assert.Contains("licenses", Dialogs.Shown);
         }
         finally { App.OpenUrl = realOpen; }
     }
@@ -80,7 +97,7 @@ public class DesktopSettingsHostTests : UiTest
         {
             host.SendFeedback();
             var version = typeof(App).Assembly.GetName().Version!.ToString(3);
-            Assert.StartsWith($"https://filipraic.github.io/pin-list/feedback?v={version}&os=", Assert.Single(opened));
+            Assert.StartsWith($"https://filipraic.github.io/pin-list/feedback#v={version}&os=", Assert.Single(opened));
         }
         finally { App.OpenUrl = realOpen; }
     }

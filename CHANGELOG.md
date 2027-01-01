@@ -3,6 +3,19 @@
 All notable changes to PinList are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [semantic versioning](https://semver.org/).
 
+## [2.14.0] - 2027-01-01
+
+The privacy policy says more about your data, and the website asks nobody else for anything.
+
+### Added
+- **Settings → Help** has **Privacy policy**, which opens the policy in your browser, and **Licenses**, which shows the licenses of the software and the font inside PinList. On the desktop and on the phone
+- The [privacy policy](https://filipraic.github.io/pin-list/privacy) now says who is responsible for your data and how to reach them, why and how long feedback is kept and what your rights are. It also describes the local backup copies, and what stays in Google Drive after you sign out, turn off sync for a list or delete your cloud data
+
+### Changed
+- **Feedback:** the [feedback page](https://filipraic.github.io/pin-list/feedback) only opens a GitHub issue for now. Sending by email didn't work anymore, because the service that delivered it is gone
+- **Send feedback** passes your PinList version, system and phone model to the feedback page in a part of the address that the browser keeps to itself. Before, the website's host (GitHub) got them too when the page opened
+- The website has its own copies of its fonts, so your browser doesn't contact Google Fonts anymore. The pages look the same
+
 ## [2.13.1] - 2026-12-25
 
 PinList for Windows has an installer, needs no .NET anymore and updates itself.

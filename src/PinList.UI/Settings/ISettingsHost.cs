@@ -69,6 +69,12 @@ public interface ISettingsHost
     /// </summary>
     void ShowReleaseNotes();
 
+    /// <summary>Opens the privacy policy on the website in the browser.</summary>
+    void OpenPrivacyPolicy();
+
+    /// <summary>Shows the licenses of everything inside PinList.</summary>
+    void ShowLicenses();
+
     /// <summary>OsText.Exit on the desktop, null on the phone.</summary>
     string? ExitText { get; }
     void Exit();

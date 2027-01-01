@@ -292,11 +292,18 @@ public class SettingsView : UserControl
             {
                 TapRow("Send feedback", _host.SendFeedback),
                 TapRow("Release notes", _host.ShowReleaseNotes),
+                TapRow("Privacy policy", _host.OpenPrivacyPolicy),
+                TapRow("Licenses", _host.ShowLicenses),
             }
             : new List<Control>
             {
                 Row(Label("Found a bug or have an idea?"), Buttons(new[] { SmallButton("Send feedback", _host.SendFeedback) })),
                 Row(Label("What's new in PinList"), Buttons(new[] { SmallButton("Release notes", _host.ShowReleaseNotes) })),
+                Row(Label("Your data and the software in PinList"), Buttons(new[]
+                {
+                    SmallButton("Privacy policy", _host.OpenPrivacyPolicy),
+                    SmallButton("Licenses", _host.ShowLicenses),
+                })),
             });
 
     Control? Footer(bool hasUpdateRow)

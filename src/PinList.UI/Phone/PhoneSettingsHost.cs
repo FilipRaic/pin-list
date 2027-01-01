@@ -126,6 +126,10 @@ sealed class PhoneSettingsHost : ISettingsHost
 
     public void ShowReleaseNotes() => _view.ShowReleaseNotes();
 
+    public void OpenPrivacyPolicy() => _view.OpenPrivacyPolicy();
+
+    public void ShowLicenses() => _view.ShowLicenses();
+
     public string? ExitText => null;
     public void Exit() { }
 }

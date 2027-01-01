@@ -62,6 +62,12 @@ public partial class PhoneView : UserControl
         if (TopLevel.GetTopLevel(this) is { } top) _ = OpenUrl(top, Feedback.Url(version, PhoneApp.SystemName));
     }
 
+    /// <summary>Opens the privacy policy on the website (from Settings).</summary>
+    internal void OpenPrivacyPolicy()
+    {
+        if (TopLevel.GetTopLevel(this) is { } top) _ = OpenUrl(top, Legal.PrivacyPolicyPage);
+    }
+
     /// <summary>Asks for a file to import (the system file picker). Tests replace it.</summary>
     public static Func<TopLevel, Task<Stream?>> PickImportFile { get; set; } = SystemImportPicker;
 
@@ -400,6 +406,14 @@ public partial class PhoneView : UserControl
         };
         ShowButtonSheet($"What's new in {version.ToString(3)}", body, stacked: false, null,
             SheetButton("Close", null, () => { }));
+    }
+
+    /// <summary>The licenses of everything inside PinList (from Settings).</summary>
+    internal void ShowLicenses()
+    {
+        var licenses = LicensesView.Build(12, 400);
+        licenses.Padding = new Thickness(22, 4, 22, 10);
+        ShowButtonSheet("Licenses", licenses, stacked: false, null, SheetButton("Close", null, () => { }));
     }
 
     /// <summary>The release notes in a box that scrolls when they're long; null when there are none.</summary>
