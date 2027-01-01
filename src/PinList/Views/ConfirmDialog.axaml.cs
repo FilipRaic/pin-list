@@ -97,6 +97,15 @@ public partial class ConfirmDialog : Window
         return DialogHost.Run(dlg, owner);
     }
 
+    /// <summary>The licenses of everything inside PinList (Settings, Licenses), with a Close button.</summary>
+    public static Task ShowLicenses(Window? owner)
+    {
+        var licenses = LicensesView.Build(12, 400);
+        licenses.Padding = new Thickness(0, 0, 12, 0); // room for the scroll bar
+        var dlg = new ConfirmDialog("Licenses", "", new[] { ("Close", DialogButtonKind.Accent) }, 0, licenses);
+        return DialogHost.Run(dlg, owner);
+    }
+
     /// <summary>The release notes in a box that scrolls when they're long; null when there are none.</summary>
     static ScrollViewer? NotesBox(string? markdown) =>
         ReleaseNotesView.Build(markdown, 13) is { } notes

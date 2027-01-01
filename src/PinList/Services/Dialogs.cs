@@ -21,6 +21,9 @@ public interface IDialogs
     /// <summary>What's new in <paramref name="version"/> (the installed one), with a Close button.</summary>
     Task ShowReleaseNotes(Window? owner, Version version, string? notes);
 
+    /// <summary>The licenses of everything inside PinList, with a Close button.</summary>
+    Task ShowLicenses(Window? owner);
+
     Task<DateTime?> PickDueDate(Window owner, DateTime? current);
     Task<DateTime?> PickReminder(Window owner, DateTime? current, DateTime? dueDate);
 
@@ -55,6 +58,8 @@ public sealed class AppDialogs : IDialogs
 
     public Task ShowReleaseNotes(Window? owner, Version version, string? notes) =>
         ConfirmDialog.ShowReleaseNotes(owner, version, notes);
+
+    public Task ShowLicenses(Window? owner) => ConfirmDialog.ShowLicenses(owner);
 
     public Task<DateTime?> PickDueDate(Window owner, DateTime? current) => DateDialog.PickDueDate(owner, current);
 

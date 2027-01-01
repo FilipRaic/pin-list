@@ -26,7 +26,7 @@ To-do lists pinned to your **Windows** or **macOS** desktop, and in your pocket 
 - **One look everywhere.** The Inter font and the same colors, corners and icons on Windows, macOS and Android. Dark, light or pastel lists, optional transparency, menus that follow the system light/dark setting. Each category has its own color, shown as a readable shade on every list color.
 - **Optional Google Drive sync.** Sign in with Google and choose which lists sync between your PCs, Macs and phone. Changes are merged item by item, also after days offline, and nothing you deleted comes back. Your lists go only to a hidden folder in **your own** Google Drive. See [Sync](#sync).
 - **Update notices (optional).** On first start PinList asks whether it may check for new versions. If you say yes, it looks about once a day and tells you when one is out. See [Updating](#updating).
-- **Feedback.** **Settings → Send feedback** opens the [feedback page](https://filipraic.github.io/pin-list/feedback) with your PinList version filled in. Send it by email (no account needed), with up to 3 screenshots or files attached, or as a GitHub issue.
+- **Feedback.** **Settings → Send feedback** opens the [feedback page](https://filipraic.github.io/pin-list/feedback) with your PinList version and system filled in. Send it as a GitHub issue. Nothing is sent before that.
 - **Your data is safe.** Every change is saved at once to a local JSON file, with atomic writes and daily backups. Export and import your lists at any time, also to move them between a PC, a Mac and a phone.
 
 ## Requirements
@@ -133,7 +133,7 @@ Change your answer at any time with **Check for updates** in **Settings** (on th
 | Sync a list | **⋯ → Sync this list** (signs in with Google first if needed). See [Sync](#sync). |
 | Export / import | **Settings → Your data → Export** saves all lists and the archive to a file. **Import** either adds a file's lists next to yours or replaces everything (a copy of your current lists is kept in `backups`). |
 | Tray / menu bar icon | Brings all widgets to the front (or opens **All lists** when no list is a widget). Its menu has **All lists**, **New list**, **Archive**, **Show all widgets**, **Settings** and exit (*Quit PinList* on a Mac). |
-| Settings | **⋯ → Settings** or the tray / menu bar menu. Appearance, Google Drive sync, start at login, check for updates, export, import, the data folder, **Send feedback** and **Release notes**. |
+| Settings | **⋯ → Settings** or the tray / menu bar menu. Appearance, Google Drive sync, start at login, check for updates, export, import, the data folder, **Send feedback**, **Release notes**, **Privacy policy** and **Licenses**. |
 | Updates | When a new version is out, PinList shows what's new in it, Settings gets a dot and the tray / menu bar menu starts with **Get PinList x.y.z**. See [Updating](#updating). |
 
 Widgets can't be closed with Alt+F4 by accident. Use **⋯ → Hide widget** to hide one, or **⋯ → Delete list** to delete the list. Shutting down or restarting the computer closes PinList without asking.
@@ -151,7 +151,7 @@ Widgets can't be closed with Alt+F4 by accident. Use **⋯ → Hide widget** to 
 | Reorder | Press and hold, then drag: cards on the first screen, items and categories in a list. Hold near the top or bottom edge to scroll. The order of the cards syncs. |
 | Undo | The *Undo* button in the bar that appears after deleting, completing or moving. |
 | Archive | The **Archive** tab. Completed items are grouped by day. Tap one to restore or delete it. |
-| Theme, export / import, feedback, release notes | The **Settings** tab. |
+| Theme, export / import, feedback, release notes, privacy policy, licenses | The **Settings** tab. |
 | Google sync | **Settings → Google Drive sync** to sign in, then **press and hold** a card (or the list's ⋮ menu) → **Sync this list**. |
 | Updates | **Settings → Check for updates** turns the update check on or off. When a new version is out, a sheet shows what's new in it, the Settings tab gets a dot and **Settings → Get PinList x.y.z** downloads it. |
 | Home screen widget | Add it the way your launcher adds widgets (usually: press and hold an empty spot on the home screen, then **Widgets** → **PinList**) and choose the list it shows. It comes in two sizes, 3 × 3 cells and a narrow 2 × 3, and both can be resized after placing. Add another widget for another list. |
@@ -250,6 +250,7 @@ scripts\publish.bat
 | `scripts\publish-android.bat` | Builds the Android APK signed with the release key into `publish\android\PinList.apk`. Asks for the keystore password (hidden, never saved). Optional argument: the keystore path (default `pinlist.keystore` in the repo folder) |
 | `scripts\publish-mac.bat` | On Windows: builds `PinList.app` for Apple Silicon into `publish\mac\PinList.zip`, like `package-mac.sh` but without the signature (that needs a Mac). After unzipping on the Mac, run `codesign --force --deep --sign - PinList.app && xattr -cr PinList.app` once |
 | `scripts/package-mac.sh` | On a Mac: builds `PinList.app` and zips it (`bash scripts/package-mac.sh 2.2.0`) |
+| `scripts\third-party-notices.ps1` | Writes `THIRD-PARTY-NOTICES.txt`, the licenses shown in **Settings → Licenses**. Run it after adding or removing a package, and now and then after updates. Build the Windows package and the Android app first, because it reads the packages they used |
 
 `run.bat` and `publish.bat` close a running PinList first, because only one instance can run at a time. Debug and Release builds share the same data.
 
@@ -288,14 +289,14 @@ Releases are built by GitHub Actions (`.github/workflows/release.yml`):
 1. Update `<Version>` in [`Version.props`](Version.props). It is the one version for every app (Android's version code follows from it). Add a `## [x.y.z] - date` section to [CHANGELOG.md](CHANGELOG.md), which becomes the release notes.
 2. Commit, tag the commit with the same version and push both (they can go together):
    ```powershell
-   git tag v2.13.1
-   git push origin master v2.13.1
+   git tag v2.14.0
+   git push origin master v2.14.0
    ```
 3. The release workflow checks that the tag is on `master`, matches `Version.props` and has a CHANGELOG section. Then it **waits for the Build workflow of that commit** (tests, coverage, all three apps) and stops if it failed, so nothing is published from a broken commit. After that it builds `PinList-Setup.exe`, `PinList.zip` and `PinList.apk` and creates a GitHub release with all three, their `.sha256` checksums and the version's CHANGELOG section as release notes. Keep the name `PinList-Setup.exe`: installed copies look for exactly that file to update, and compare it with the checksum GitHub gives for it.
 4. If the Build failed: when it failed by chance, re-run it, then **Re-run failed jobs** on the release (the tag stays). When it needs a fix, commit the fix and move the tag to it:
    ```powershell
-   git tag -f v2.13.1
-   git push -f origin v2.13.1
+   git tag -f v2.14.0
+   git push -f origin v2.14.0
    ```
 
 **The Android signing key.** Phones only install an update that is signed with the same key as the installed app, so every release uses one key, kept in the repository secrets. Create it once, and keep the file and password safe, because a lost key means users must uninstall to update:
@@ -311,6 +312,8 @@ keytool -genkeypair -v -keystore pinlist-release.keystore -alias pinlist -keyalg
 
 **The website in Google search.** The site is a GitHub Pages project site, so it is set up in [Google Search Console](https://search.google.com/search-console) as a *URL prefix* property for `https://filipraic.github.io/pin-list/` (a *Domain* property needs DNS access to `github.io`). Verify it with the *HTML tag* method: add Google's `<meta name="google-site-verification" ...>` tag to the `<head>` of `docs/index.html` and push. Then submit `sitemap.xml` under **Sitemaps**. When a page is added to `docs/`, add it to `docs/sitemap.xml` and give it a `<link rel="canonical">` and the `og:` tags like the other pages. A `robots.txt` in `docs/` would have no effect, because search engines only read it at the root of `filipraic.github.io`.
 
+**The feedback form.** The website has no server, so the [feedback page](https://filipraic.github.io/pin-list/feedback) opens a pre-filled GitHub issue. Sending by email is built but off, because the service that delivered it is gone. What is needed to turn it on with another one is in the TODO at the top of `docs/feedback.js`.
+
 Every push and pull request to `master` is also built (warnings count as errors) and tested by `.github/workflows/build.yml`, which also builds the Windows installer (and installs and uninstalls it once), the Mac app and the Android APK the same way the release does. Commits that only change `docs/`, Markdown files (except `CHANGELOG.md`) or the license skip it, and a new push to a pull request stops the run for its old commit. It can also be started by hand under **Actions → Build → Run workflow**, for example for a tagged commit that wasn't the last one of its push. The release workflow can only read the repository, except its last job, which creates the release. The one action in it that isn't GitHub's own is used at an exact commit. Dependabot opens pull requests when the GitHub Actions, Avalonia, the test packages or the .NET SDK in `global.json` have updates (all action updates together in one, and all Avalonia packages of every project together in one). With a new SDK, also check `dotnet workload search version` and move `ANDROID_WORKLOAD_VERSION` in both workflows when the SDK's feature band changes (11.0.1xx to 11.0.2xx). Dependabot can't update the Android project, so when it moves Avalonia, change `Avalonia.Android` in `src/PinList.Android/PinList.Android.csproj` to the same version by hand.
 
 ## Project structure
@@ -319,12 +322,14 @@ Every push and pull request to `master` is also built (warnings count as errors)
 pin-list/
 ├─ .github/                 CI (build + tests, releases) and Dependabot
 ├─ docs/                    the website on GitHub Pages: index.html, privacy.html, data-format.html, site.css and
-│                           feedback.html (+ feedback.js, the form relayed to email by FormSubmit),
+│                           feedback.html (+ feedback.js, the form that opens a GitHub issue),
+│                           fonts/ (the fonts of the pages with their licenses, so nothing comes from Google),
 │                           theme.js (the light / dark switch, dark by default),
 │                           plus the social preview image (social-preview.html is its source)
 │                           and sitemap.xml (the pages for search engines)
 ├─ scripts/                 run.bat, publish.bat, publish-android.bat, publish-mac.bat (+ .ps1), package-mac.sh,
-│                           package-windows.ps1 and PinList.iss (the Windows installer)
+│                           package-windows.ps1 and PinList.iss (the Windows installer),
+│                           third-party-notices.ps1 (writes THIRD-PARTY-NOTICES.txt)
 ├─ Version.props            the version of every app
 ├─ global.json              the exact .NET SDK for every build (local, CI and releases)
 ├─ Directory.Build.props    keeps build output small (see Building from source)
@@ -336,7 +341,8 @@ pin-list/
 │  │                        UpdateDownload (downloads the Windows installer and checks its checksum),
 │  │                        ReleaseNotes (reads a version's notes for the update popup),
 │  │                        BoardOrder (the synced order of the lists), WallClockConverter (times in data.json),
-│  │                        Feedback (the address of the feedback form), CountText ("1 item", "3 items")
+│  │                        Feedback (the address of the feedback form), CountText ("1 item", "3 items"),
+│  │                        Legal (the privacy policy's address and the licenses)
 │  ├─ Sync/                 Google Drive sync: SyncService, SyncMerge (merge engine), ChangeTracker (stamps),
 │  │                        ListCopy (cloud files), DriveCloudStore, GoogleOAuth, LoopbackSignIn, SyncState
 │  └─ Platform/             timers and work areas the apps provide
@@ -365,6 +371,7 @@ pin-list/
 ├─ tests/PinList.Core.Tests/
 ├─ tests/PinList.Tests/     UI tests (headless) for the desktop app and the phone screens
 ├─ CHANGELOG.md
+├─ THIRD-PARTY-NOTICES.txt  the licenses of everything inside the apps (built into them)
 ├─ PinList.sln
 └─ LICENSE
 ```
@@ -381,4 +388,4 @@ On **macOS**, each widget's window joins all Spaces and stays put when switching
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The software and the font inside the apps have their own licenses, listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) and in **Settings → Licenses**. The website's fonts are under the SIL Open Font License, next to them in `docs/fonts`.

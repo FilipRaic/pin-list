@@ -221,6 +221,31 @@ public class ConfirmDialogTests : DialogTest
     }
 
     [AvaloniaFact]
+    public void Licenses_scroll_to_the_last_one_and_close()
+    {
+        Run<bool, ConfirmDialog>(async () =>
+        {
+            await new AppDialogs().ShowLicenses(null);
+            return true;
+        }, d =>
+        {
+            Assert.Equal("Licenses", d.Title);
+            var box = Assert.IsType<ScrollViewer>(d.ExtraContent);
+            string[] Names() => FindAll<TextBlock>(box).Where(t => t.Classes.Contains("licensename")).Select(t => t.Text!).ToArray();
+            Assert.Contains("Avalonia", Names());
+            Assert.Contains(FindAll<TextBlock>(box), t => t.Text == "The user interface. https://avaloniaui.net");
+            Assert.DoesNotContain(FindAll<TextBlock>(box), t => t.Text!.Contains("====")); // the file's lines are headings here
+
+            for (int i = 0; i < 20; i++) { box.ScrollToEnd(); Pump(); } // the height is an estimate until the end is drawn
+            Assert.DoesNotContain("Avalonia", Names());
+            Assert.Contains(FindAll<TextBlock>(box), t => t.Text == Legal.Licenses()[^1]);
+            var b = Assert.Single(Buttons(d));
+            Assert.Equal("Close", b.Content);
+            Click(b);
+        });
+    }
+
+    [AvaloniaFact]
     public void Release_notes_of_a_version_without_them_say_so()
     {
         Run<bool, ConfirmDialog>(async () =>

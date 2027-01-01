@@ -34,6 +34,10 @@ sealed class FakeSettingsHost : ISettingsHost
     public void SendFeedback() => FeedbackOpens++;
     public int NotesOpens;
     public void ShowReleaseNotes() => NotesOpens++;
+    public int PrivacyOpens;
+    public void OpenPrivacyPolicy() => PrivacyOpens++;
+    public int LicensesOpens;
+    public void ShowLicenses() => LicensesOpens++;
     public string? ExitText { get; set; } = "Exit";
     public void Exit() => Exits++;
     public event Action? Changed;
@@ -210,6 +214,10 @@ public class SettingsViewTests : UiTest
         Assert.Contains("What's new in PinList", Texts(view));
         Click(ButtonNamed(view, "Release notes"));
         Assert.Equal(1, _host.NotesOpens);
+        Click(ButtonNamed(view, "Privacy policy"));
+        Assert.Equal(1, _host.PrivacyOpens);
+        Click(ButtonNamed(view, "Licenses"));
+        Assert.Equal(1, _host.LicensesOpens);
     }
 
     [AvaloniaFact]
@@ -294,6 +302,13 @@ public class SettingsViewTests : UiTest
         Assert.Contains("setrow", notes.Classes);
         Click(notes);
         Assert.Equal(1, _host.NotesOpens);
+        foreach (var name in new[] { "Privacy policy", "Licenses" })
+        {
+            var row = ButtonNamed(view, name);
+            Assert.Contains("setrow", row.Classes);
+            Click(row);
+        }
+        Assert.Equal((1, 1), (_host.PrivacyOpens, _host.LicensesOpens));
     }
 
     [AvaloniaFact]

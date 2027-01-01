@@ -144,6 +144,10 @@ sealed class DesktopSettingsHost : ISettingsHost, IDisposable
 
     public void ShowReleaseNotes() => _ = _app.ShowReleaseNotes();
 
+    public void OpenPrivacyPolicy() => App.OpenUrl(Legal.PrivacyPolicyPage);
+
+    public void ShowLicenses() => _ = Dialogs.Current.ShowLicenses(null);
+
     /// <summary>The system for the feedback form, like "Windows 11 26H2 (build 26300.9711)" or "macOS 15.1".</summary>
     static string SystemName()
     {

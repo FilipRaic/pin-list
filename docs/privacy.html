@@ -19,10 +19,7 @@
     <meta property="og:image:alt" content="PinList, to-do lists on your desktop (Windows and macOS) and on your Android phone">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&amp;family=Barlow+Condensed:wght@500;600&amp;family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"
-          rel="stylesheet">
+    <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="stylesheet" href="site.css">
     <script src="theme.js"></script>
 </head>
@@ -58,9 +55,9 @@
     <section class="hero hero-plain">
         <div class="hero-text">
             <h1>Privacy policy</h1>
-            <p class="meta">Effective 16 November 2026</p>
+            <p class="meta">Effective 1 January 2027</p>
             <div class="lede">
-                <p>PinList is a to-do list app for Windows, macOS and Android, made by one developer as an
+                <p>PinList is a to-do list app for Windows, macOS and Android, made by one developer, Filip Raić, as an
                     open-source project (<a href="https://github.com/FilipRaic/pin-list">source code</a>). This page
                     explains what happens with your data.</p>
                 <p class="summary"><strong>In short:</strong> your lists stay on your devices. If you turn on the
@@ -74,6 +71,10 @@
     </section>
 
     <article class="prose">
+        <h2 id="who-is-responsible">Who is responsible</h2>
+        <p>PinList and this website are run by Filip Raić, an individual developer, who is responsible for the personal
+            data described here (the <em>controller</em> in the words of the EU's data protection law, the GDPR). For
+            anything about your data, write to <a href="mailto:raic.filip@gmail.com">raic.filip@gmail.com</a>.</p>
         <h2 id="without-sync-the-default">Without sync (the default)</h2>
         <ul>
             <li>Everything you put into PinList (lists, items, categories, due dates, reminders, the archive and
@@ -86,11 +87,16 @@
                     </li>
                 </ul>
             </li>
+            <li>PinList also keeps copies of your lists in the folder <code>backups</code> inside its data folder: one
+                for each of the last 7 days you used it, and one from before each import that replaced everything.
+                Something you delete in PinList stays in these copies until they are replaced or you delete them.
+            </li>
             <li>PinList doesn't need an account. It doesn't connect to the internet, except for the <a
                     href="#update-check-optional-you-are-asked-first">update check</a> if you turn it on.
             </li>
-            <li>There are no ads, no analytics, no tracking and no crash reporting. Errors are written only to a local
-                file (<code>log.txt</code>) in the data folder.
+            <li>There are no ads, no analytics, no tracking and no crash reporting. Errors and notes about sync are
+                written only to local files (<code>log.txt</code> and <code>log.old.txt</code>) in the data folder. PinList
+                doesn't write the text of your items to them.
             </li>
             <li>Export creates a file wherever you choose to save it. What happens with that file is up to you.</li>
         </ul>
@@ -122,34 +128,57 @@
             of this website in your browser. PinList itself sends nothing. The page's address contains the PinList
             version and your system with its version (for example <em>Windows 11 24H2 (build 26100.2894)</em>,
             <em>macOS 15.1</em>, or on Android also the phone's model: <em>Android 15 (Google Pixel 9)</em>), which
-            fill in the <em>Device</em> field. You can change or clear it before sending.</p>
+            fill in the <em>Device</em> field. They are in the part of the address after the <code>#</code>, which your
+            browser keeps to itself, so nobody gets them unless you send the form. You can change or clear the field
+            first. (PinList 2.13.1 and older put them in the normal part of the address, which this website's host,
+            GitHub, gets when the page opens.)</p>
         <ul>
-            <li><strong>By email:</strong> the form is relayed to the developer's inbox by <a
-                    href="https://formsubmit.co/">FormSubmit</a>, because this website has no server. It sends what you
-                wrote, the kind of feedback, the <em>Device</em> field, your email address if you give one (only
-                needed for a reply) and the files you attach, if any. Before sending, the page makes photos smaller
-                and removes their location data, in your browser. FormSubmit sees your IP address, like any website. See FormSubmit's <a
-                        href="https://formsubmit.co/privacy.html">privacy policy</a>.
+            <!-- TODO: put this back when feedback by email is turned on, see the TODO in feedback.js
+            <li><strong>By email:</strong> the form is delivered by <a href="https://forminit.com/">Forminit</a> (UXPLUS
+                LTD, United Kingdom), because this website has no server. Forminit works for the developer here (as a
+                <em>processor</em>) and keeps the messages on servers in Ireland. It gets what you wrote, the kind of
+                feedback, the <em>Device</em> field, your email address if you give one (only needed for a reply) and
+                the files you attach, if any. Before sending, the page makes photos smaller and removes their location
+                data, in your browser. PDFs and text files are sent as they are. With each message, Forminit also
+                records the time, your IP address, the approximate location that follows from it, your browser and
+                system, and the address of this website, to protect the form from spam. See Forminit's <a
+                        href="https://forminit.com/privacy-policy/">privacy policy</a>. The message then arrives in the
+                developer's mailbox, which is at Google (Gmail).
             </li>
-            <li><strong>As a GitHub issue:</strong> the form opens GitHub with the text filled in, and nothing is sent
-                until you post it there. Issues are public. See GitHub's <a
+            -->
+            <li><strong>As a GitHub issue:</strong> the form opens GitHub with your text and the <em>Device</em> field
+                filled in, so GitHub gets them when its page opens. The issue is public, but only after you post it
+                there. See GitHub's <a
                         href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy
                     statement</a>.
             </li>
-            <li>Feedback emails are used only to read and answer your feedback. They are never shared or sold, and you
-                can ask for yours to be deleted by replying to the answer, or through the feedback page.
+            <li><strong>In an email</strong> to the address above: it arrives in the developer's mailbox, which is at
+                Google (Gmail).
+            </li>
+            <li><strong>Why:</strong> feedback is used only to read it, answer it and make PinList better. It is never
+                shared with anyone else or sold. The legal basis is the developer's legitimate interest in doing that
+                (Article 6(1)(f) of the GDPR). You decide whether you send something and what it contains.
+            </li>
+            <!-- TODO: use this instead of the next entry when feedback by email is turned on, see the TODO in feedback.js
+            <li><strong>How long:</strong> the email and the copy at Forminit are deleted within 12 months after you
+                sent them, or earlier if you ask. Forminit's backups follow within 35 days. Issues on GitHub stay
+                public. You can edit your own, or ask for it to be deleted.
+            </li>
+            -->
+            <li><strong>How long:</strong> emails are deleted within 12 months after you sent them, or earlier if you ask.
+                Issues on GitHub stay public. You can edit your own, or ask for it to be deleted.
             </li>
         </ul>
         <h2 id="this-website">This website</h2>
         <ul>
-            <li>These pages are hosted by GitHub Pages. Like with any visit to a website, GitHub sees your IP address.
-                See GitHub's <a
+            <li>These pages are hosted by GitHub Pages. Like with any visit to a website, GitHub sees your IP address,
+                and keeps it for security purposes. The legal basis is the legitimate interest in showing you this
+                website and keeping it safe (Article 6(1)(f) of the GDPR). See GitHub's <a
                         href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy
                     statement</a>.
             </li>
-            <li>The fonts of these pages are loaded from Google Fonts, so Google sees your IP address too. See the <a
-                    href="https://developers.google.com/fonts/faq/privacy">Google Fonts privacy answers</a>. The PinList
-                apps have their font built in and load nothing.
+            <li>Everything on these pages, also the fonts, comes from this website itself. Nothing is loaded from
+                anyone else.
             </li>
             <li>The light or dark choice at the top right is remembered in your browser only. The pages use no cookies
                 and no analytics.
@@ -161,7 +190,9 @@
         <p><strong>Where your data goes.</strong> Synced lists are stored only in the <em>app data folder</em> of your
             own Google Drive (Google's <code>appDataFolder</code>): a hidden folder that only PinList can use and that
             doesn't appear among your Drive files. Your devices signed in with the same Google account read and write it
-            directly. Nobody else's devices and no PinList server are involved.</p>
+            directly. Nobody else's devices and no PinList server are involved, and the developer has no access to any
+            of it. What Google does with your Google account and Drive is in Google's <a
+                    href="https://policies.google.com/privacy">privacy policy</a>.</p>
         <p><strong>What is stored there</strong> for each synced list: its title, color, categories, items (text,
             creation time, due date, reminder), its completed items, and technical information PinList needs to merge
             changes correctly (ids, change times and counters, and the name of each of your devices, such as your
@@ -184,34 +215,66 @@
                 </tr>
                 <tr>
                     <td>Your email address and Google account id (<code>openid</code>, <code>userinfo.email</code>)</td>
-                    <td>To show "Signed in as …" and to tell your accounts apart. They're stored only on your device.
+                    <td>To show who is signed in and to tell your accounts apart. They're stored only on your device.
                     </td>
                 </tr>
                 </tbody>
             </table>
         </div>
-        <p><strong>Your sign-in</strong> stays on your device:
-            - Windows: encrypted for your Windows user account (Windows DPAPI), in <code>google-token.dat</code> in the
-            data folder
-            - macOS: in your login Keychain
-            - Android: kept by Google Play services, PinList doesn't store a sign-in token itself</p>
+        <p><strong>Your sign-in</strong> stays on your device:</p>
+        <ul>
+            <li>Windows: encrypted for your Windows user account (Windows DPAPI), in <code>google-token.dat</code> in
+                the data folder
+            </li>
+            <li>macOS: in your login Keychain</li>
+            <li>Android: kept by Google Play services, PinList doesn't store a sign-in token itself</li>
+        </ul>
         <p>On Android, PinList also syncs in the background (about every 15 minutes, only while you're signed in and at
             least one list is synced), using Android's standard background job system.</p>
-        <p><strong>Signing out</strong> removes your sign-in from that device only. Your other devices stay signed
-            in. <strong>Sign out and delete cloud data</strong> also tells Google to revoke PinList's access, which
-            signs out every device. Your lists stay on your devices either way.</p>
+        <p><strong>Sign out</strong> removes your sign-in from that device only. Everything in your Google Drive stays,
+            your other devices keep syncing, and your lists stay on the device. PinList remembers the id of your Google
+            account on the device (not your email address), so that sync continues where it stopped when you sign in
+            again.</p>
+        <p><strong>Sign out and delete cloud data</strong> deletes your lists from Google Drive and tells Google to
+            remove PinList's access, which signs out every device. Your lists stay on your devices. One small file stays
+            in the hidden folder, with the time and a random id of the device, so that your other devices know why the
+            data is gone.</p>
+        <p><strong>Turning sync off for a list, or deleting a synced list,</strong> takes its content out of Google
+            Drive. Each of your devices removes its own copy the next time it syncs. Small files without the content
+            stay, with the ids and names of your devices and the times of the change, so that every device learns about
+            it.</p>
         <h2 id="deleting-your-data">Deleting your data</h2>
         <ul>
-            <li><strong>On a device:</strong> delete lists in PinList, or uninstall PinList and delete its data folder
-                (on Android, uninstalling removes the data).
+            <li><strong>On a device:</strong> delete lists in PinList, and the copies in its <code>backups</code> folder
+                if you don't want to wait until they are replaced. To remove everything, uninstall PinList and delete its
+                data folder (on Android, uninstalling removes the data and the copies).
             </li>
             <li><strong>In Google Drive:</strong> in PinList choose <strong>Sign out and delete cloud data</strong>, or
-                in Google Drive go to <strong>Settings → Manage apps → PinList → Delete hidden app data</strong>.
+                in Google Drive go to <strong>Settings → Manage apps → PinList → Delete hidden app data</strong>, which
+                also removes the small files described above.
+            </li>
+            <li><strong>Feedback you sent:</strong> write to <a
+                    href="mailto:raic.filip@gmail.com">raic.filip@gmail.com</a>.
             </li>
             <li><strong>Remove PinList's access</strong> to your Google account at any time at <a
                     href="https://myaccount.google.com/permissions">https://myaccount.google.com/permissions</a>.
             </li>
         </ul>
+        <h2 id="your-rights">Your rights</h2>
+        <p>The only personal data the developer holds is the feedback and emails people send. You can ask for a copy of
+            yours, have it corrected or deleted, have its use limited, or object to its use, and where the GDPR gives
+            you that right, get it in a form you can take elsewhere. Write to <a
+                    href="mailto:raic.filip@gmail.com">raic.filip@gmail.com</a>. You get an answer within a month, and it
+            costs nothing. You can also complain to a data protection authority, for example the one of the <a
+                    href="https://www.edpb.europa.eu/about-edpb/about-edpb/members_en">EU country</a> where you live or
+            work. PinList makes no automated decisions about you and builds no profiles.</p>
+        <h2 id="data-outside-the-eu">Data outside the EU</h2>
+        <p>GitHub (the update check, this website, issues) and Google (your Google Drive, the developer's mailbox) are
+            companies in the United States. Both take part in the EU-U.S. Data Privacy Framework, for which the European
+            Commission has decided that personal data is protected well enough.</p>
+        <!-- TODO: add this to the paragraph when feedback by email is turned on, see the TODO in feedback.js
+            It has decided the same for the United Kingdom, where the company behind Forminit is.
+        -->
         <h2 id="google-api-services-user-data-policy">Google API Services User Data Policy</h2>
         <p>PinList's use and transfer of information received from Google APIs adheres to the <a
                 href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data
@@ -225,9 +288,9 @@
         <p>If this policy changes, the new version is published on this page with a new effective date, and the change
             is noted in the <a href="https://github.com/FilipRaic/pin-list/blob/master/CHANGELOG.md">changelog</a>.</p>
         <h2 id="contact">Contact</h2>
-        <p>Questions or requests about privacy: use the <a href="feedback">feedback page</a>, or open an issue at <a
-                href="https://github.com/FilipRaic/pin-list/issues">https://github.com/FilipRaic/pin-list/issues</a>.
-        </p>
+        <p>Questions or requests about privacy: write to <a
+                href="mailto:raic.filip@gmail.com">raic.filip@gmail.com</a>. For everything else there is the <a
+                href="feedback">feedback page</a>.</p>
     </article>
 </main>
 <footer class="site">

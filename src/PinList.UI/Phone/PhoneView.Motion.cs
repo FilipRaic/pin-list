@@ -112,6 +112,9 @@ public partial class PhoneView
         Sheet.RenderTransform = null;
         Scrim.Opacity = 1;
         if (!CanMove) return;
+        // A long list in the sheet (the licenses) only draws what is on the screen. It looks now, while the sheet is in
+        // its place, and not when it is still below the screen.
+        UpdateLayout();
         Sheet.RenderTransform = new TranslateTransform();
         double from = Math.Max(Bounds.Height * 0.6, 320);
         var scrim = Animate(Scrim, OpacityProperty, 0, 1, TimeSpan.FromMilliseconds(150), new CubicEaseOut(), ct);

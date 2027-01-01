@@ -76,6 +76,12 @@ public sealed class FakeDialogs : IDialogs
         return Task.CompletedTask;
     }
 
+    public Task ShowLicenses(Window? owner)
+    {
+        Shown.Add("licenses");
+        return Task.CompletedTask;
+    }
+
     public Task<DateTime?> PickDueDate(Window owner, DateTime? current)
     {
         Shown.Add("due date");

@@ -18,10 +18,7 @@
     <meta property="og:image:alt" content="PinList, to-do lists on your desktop (Windows and macOS) and on your Android phone">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;1,400&amp;family=Barlow+Condensed:wght@500;600&amp;family=Inter:wght@400;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap"
-          rel="stylesheet">
+    <link rel="stylesheet" href="fonts/fonts.css">
     <link rel="stylesheet" href="site.css">
     <script src="theme.js"></script>
     <script src="feedback.js" defer></script>
@@ -59,8 +56,8 @@
         <div class="hero-text">
             <h1>Feedback</h1>
             <div class="lede">
-                <p>Found a bug, have an idea or a question? Tell me here. It goes straight to my inbox, no account
-                    needed. Or open a public issue on GitHub instead.</p>
+                <p>Found a bug, have an idea or a question? Tell me here. <span data-email hidden>It goes straight to my inbox,
+                    no account needed. Or open a public issue on GitHub instead.</span></p>
             </div>
         </div>
     </section>
@@ -84,7 +81,7 @@
         </label>
 
         <label class="field"><span>Device <span class="opt">(optional)</span></span>
-            <input name="device" maxlength="200" placeholder="For example PinList 2.8.0 on Windows 11"
+            <input name="device" maxlength="200" placeholder="For example PinList 2.14.0 on Windows 11"
                    autocomplete="off">
         </label>
 
@@ -101,7 +98,8 @@
         <p id="githubHint" class="hint" hidden>On GitHub you can drag screenshots and files straight into the
             issue.</p>
 
-        <fieldset class="via">
+        <!-- Everything with data-email shows once feedback by email is on, see the TODO in feedback.js -->
+        <fieldset class="via" data-email hidden>
             <legend>Send via</legend>
             <div class="seg">
                 <label><input type="radio" name="via" value="email" checked><span>Email</span></label>
@@ -130,10 +128,11 @@
     </div>
 
     <article class="prose feedback-notes">
-        <p>Email is relayed by <a href="https://formsubmit.co/">FormSubmit</a>, because this website has no server of
-            its own. What you write, the files you attach and your email address (if you give one) are used only to
-            answer you. See the
-            <a href="privacy#feedback">privacy policy</a>.</p>
+        <p data-email hidden>Email is delivered by <a href="https://forminit.com/">Forminit</a>, because this website has no
+            server of its own. What you write, the files you attach and your email address (if you give one) are used
+            only to read and answer your feedback, and are deleted within 12 months. Forminit also records your IP
+            address, your approximate location and your browser.</p>
+        <p>More about your data is in the <a href="privacy#feedback">privacy policy</a>.</p>
     </article>
 </main>
 <footer class="site">

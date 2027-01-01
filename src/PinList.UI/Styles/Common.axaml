@@ -528,6 +528,16 @@
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
+    <!-- The licenses (Settings, Licenses) -->
+    <Style Selector="TextBlock.license">
+        <Setter Property="Foreground" Value="{DynamicResource Text2}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBlock.license.licensename">
+        <Setter Property="Foreground" Value="{DynamicResource Text1}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
     <!-- How far the download of a new version is -->
     <Style Selector="ProgressBar">
         <Setter Property="Foreground" Value="{DynamicResource Accent}"/>

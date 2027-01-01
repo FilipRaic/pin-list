@@ -1,15 +1,23 @@
-// The feedback form: sends by email (through FormSubmit) or opens a pre-filled GitHub issue.
-// PinList's Settings opens this page as feedback?v=2.8.0&os=Android, which fills in the Device field.
-// Email can carry up to 3 attachments. Same pattern as the form on the OBD-II simulator's site.
+// The feedback form: opens a pre-filled GitHub issue. Sending by email is built too, but off (see the TODO below).
+// PinList's Settings opens this page as feedback#v=2.14.0&os=Android, which fills in the Device field. Browsers never
+// send what's after the #, so nobody gets it before the form is sent. (PinList 2.13.1 and older use ? instead.)
 (function () {
     "use strict";
 
-    // The site has no server, so FormSubmit (formsubmit.co) relays the form to email.
-    // The address is FormSubmit's alias of the maintainer's email, so the email isn't public.
-    const ENDPOINT = "https://formsubmit.co/ajax/c1b44d8c0e8e8c7d5eb802ea9cf41123";
-    // FormSubmit's AJAX endpoint drops file fields, so a message with attachments goes to the plain endpoint
-    // as an ordinary form post. FormSubmit then sends the browser back here with &sent=1.
-    const FORM = "https://formsubmit.co/c1b44d8c0e8e8c7d5eb802ea9cf41123";
+    // TODO: turn feedback by email back on. It is off since 2.14.0, because FormSubmit, which delivered it, is gone.
+    // The site has no server, so it needs such a service. The code here is written for Forminit (forminit.com), which
+    // looked like a good fit in January 2027: a UK company, messages kept in Ireland, free for 250 messages a month.
+    // It was only tested with a fake copy of Forminit. To turn it on:
+    //   1. Create a form there, allow only the domain filipraic.github.io and set Reply-To to {{sender.email}}.
+    //   2. Ask Forminit for the signed data processing agreement. Leave "AI Classify" off, it sends the text to the US.
+    //   3. Put the form's id into FORM_ID (it's public, like in every form of that kind). The email parts of the page
+    //      then show by themselves.
+    //   4. In privacy.html, put back the three parts about email, which wait there in comments marked TODO, and change
+    //      the effective date. Check first that what they say about Forminit is still true.
+    //   5. Update the README and the changelog, and send a real message with an attachment.
+    // The policy then promises that messages are deleted within 12 months, which has to be done by hand.
+    const FORM_ID = "";
+    const ENDPOINT = `https://forminit.com/f/${FORM_ID}`;
     const REPO = "https://github.com/FilipRaic/pin-list";
 
     const KINDS = {
@@ -26,12 +34,14 @@
     };
 
     // Attachments, email only. Photos are redrawn on a canvas, which makes them smaller and drops their
-    // EXIF data (the GPS position too). Other files go as they are, within the type and size limits.
+    // EXIF data (the GPS position too). Other files go as they are, within the type and size limits. Forminit doesn't
+    // list .log among the files it takes, so a log is sent as a .txt file.
     const MAX_FILES = 3;
     const MAX_BYTES = 8 * 1024 * 1024;
     const MAX_SIDE = 1600;
     const IMAGE = /^image\/(jpeg|png|webp)$/;
     const OTHER = /\.(pdf|txt|csv|log)$/i;
+    const TYPES = {pdf: "application/pdf", txt: "text/plain", csv: "text/csv", log: "text/plain"};
 
     const form = document.getElementById("feedbackForm");
     const status = document.getElementById("status");
@@ -102,6 +112,12 @@
         });
     }
 
+    // a PDF or text file with the type that belongs to its name (browsers give some of them another one, or none)
+    function typed(file) {
+        const extension = file.name.split(".").pop().toLowerCase();
+        return new File([file], extension === "log" ? `${file.name}.txt` : file.name, {type: TYPES[extension]});
+    }
+
     // the files ready to send, or an error with the message to show
     async function prepareFiles() {
         const chosen = Array.from(files.files);
@@ -115,7 +131,7 @@
                     throw new Error(`The picture ${file.name} can't be opened. Save it as JPEG or PNG and try again.`);
                 }
             } else if (OTHER.test(file.name)) {
-                ready.push(file);
+                ready.push(typed(file));
             } else {
                 throw new Error(`${file.name} can't be attached. Use a picture, a PDF or a text file.`);
             }
@@ -125,9 +141,10 @@
         return ready;
     }
 
-    // "PinList 2.8.0 on Android" from the address the app opened
+    // "PinList 2.14.0 on Android" from the address the app opened
     function deviceFromAddress() {
-        const q = new URLSearchParams(location.search);
+        const kept = new URLSearchParams(location.hash.slice(1));
+        const q = kept.has("v") || kept.has("os") ? kept : new URLSearchParams(location.search);
         const version = (q.get("v") || "").slice(0, 20);
         const os = (q.get("os") || "").slice(0, 120);
         if (!version && !os) return "";
@@ -149,60 +166,26 @@
         window.open(`${REPO}/issues/new?${q}`, "_blank", "noopener");
     }
 
-    // the fields FormSubmit gets, with or without attachments
-    function emailFields(m) {
-        return {
-            _subject: `PinList: ${m.title}`,
-            _template: "box",
-            _honey: f._honey.value,
-            email: f.email.value.trim() || undefined, // FormSubmit uses it as Reply-To
-            type: f.kind.value,
-            summary: f.title.value.trim(),
-            message: m.body,
-        };
-    }
-
-    // An ordinary form post carries the fields and the prepared files. The files go in through DataTransfer,
-    // because a file input can't be given a File any other way. FormSubmit sends the browser back afterwards.
-    function postWithFiles(m, ready) {
-        const post = document.createElement("form");
-        post.method = "POST";
-        post.action = FORM;
-        post.enctype = "multipart/form-data";
-        post.hidden = true;
-        const back = new URL(location.href);
-        back.searchParams.set("sent", "1"); // keeps v and os, so "Send more feedback" still knows the device
-        back.hash = "";
-        const fields = {...emailFields(m), _next: back.href, _captcha: "false"};
-        for (const [name, value] of Object.entries(fields)) {
-            if (value === undefined) continue;
-            const input = document.createElement("input");
-            input.type = "hidden";
-            input.name = name;
-            input.value = value;
-            post.appendChild(input);
-        }
-        ready.forEach((file, n) => {
-            const dt = new DataTransfer();
-            dt.items.add(file);
-            const input = document.createElement("input");
-            input.type = "file";
-            input.name = `attachment${n + 1}`;
-            input.files = dt.files;
-            post.appendChild(input);
-        });
-        document.body.appendChild(post);
-        post.submit();
-    }
-
-    async function sendEmail(m) {
+    // Forminit knows each field by its name: fi-(kind of field)-(name). It answers with success: false when it refuses
+    // a message, also with HTTP 200.
+    async function sendEmail(m, ready) {
+        const data = new FormData();
+        const email = f.email.value.trim();
+        if (email) data.append("fi-sender-email", email); // the address a reply goes to
+        data.append("fi-text-type", f.kind.value);
+        data.append("fi-text-summary", m.title);
+        data.append("fi-text-message", m.body);
+        ready.forEach((file) => data.append("fi-file-attachments[]", file, file.name));
+        if (f._honey.value) data.append("_gotcha", f._honey.value); // filled in by a robot: goes to the spam folder
         const res = await fetch(ENDPOINT, {
             method: "POST",
-            headers: {"Content-Type": "application/json", Accept: "application/json"},
-            body: JSON.stringify(emailFields(m)),
+            headers: {Accept: "application/json"},
+            credentials: "omit",
+            referrerPolicy: "origin", // only the website's address, not the page's
+            body: data,
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || String(data.success) !== "true") throw new Error(data.message || res.statusText);
+        const answer = await res.json().catch(() => ({}));
+        if (!res.ok || answer.success !== true) throw new Error(answer.message || res.statusText || `error ${res.status}`);
     }
 
     function done(text) {
@@ -212,18 +195,29 @@
         thanks.focus();
     }
 
-    // back from FormSubmit after a message with attachments
-    const query = new URLSearchParams(location.search);
-    const sent = query.get("sent") === "1";
-    query.delete("sent");
-    const search = query.toString();
+    const device = deviceFromAddress();
 
-    f.device.value = deviceFromAddress();
-    document.getElementById("again").href = `feedback${search ? `?${search}` : ""}`; // keeps the device filled in
+    // an empty form with the device filled in
+    function start() {
+        form.reset();
+        f.device.value = device;
+        if (!FORM_ID) f.via.value = "github";
+        send.disabled = false;
+        listFiles();
+        showVia();
+        thanks.hidden = true;
+        form.hidden = false;
+    }
+
+    document.querySelectorAll("[data-email]").forEach((part) => part.hidden = !FORM_ID);
     f.via.forEach((r) => r.addEventListener("change", showVia));
     files.addEventListener("change", listFiles);
-    showVia();
-    if (sent) done("Your feedback was sent.");
+    document.getElementById("again").addEventListener("click", (e) => {
+        e.preventDefault();
+        start();
+        f.title.focus();
+    });
+    start();
 
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -255,12 +249,8 @@
             return;
         }
         setStatus("Sending");
-        if (ready.length) {
-            postWithFiles(m, ready); // the page goes to FormSubmit and comes back with &sent=1
-            return;
-        }
         try {
-            await sendEmail(m);
+            await sendEmail(m, ready);
             done("Your feedback was sent.");
         } catch (err) {
             send.disabled = false;
